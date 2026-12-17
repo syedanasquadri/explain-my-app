@@ -27,4 +27,3 @@
 - [ ] Tests cover the new behaviour
 - [ ] The docs still match the code
 - [ ] No private code, passwords or keys
-- [ ] I can explain every change in this pull request
