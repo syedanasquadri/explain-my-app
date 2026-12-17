@@ -1,0 +1,111 @@
+{
+  "folders": [
+    {
+      "name": "shelf",
+      "path": "."
+    }
+  ],
+  "app": {
+    "name": "Shelf",
+    "tagline": "Your reading list",
+    "homeTitle": "Your books",
+    "device": "phone"
+  },
+  "facts": {
+    "checksAudience": true,
+    "rejection": {
+      "status": 401,
+      "line": 32
+    },
+    "userFields": ["googleId", "name", "id"],
+    "accessKey": {
+      "lasts": "15 minutes"
+    },
+    "refreshKey": {
+      "lasts": "30 days",
+      "stored": "scrambled"
+    }
+  },
+  "steps": {
+    "tap": {
+      "explanation": "Shelf never asks you for a password. It opens Google’s own sign-in window and waits for an answer.",
+      "withoutThis": "Shelf would have to store passwords itself, which is much harder to keep safe.",
+      "code": [
+        {
+          "file": "app/login.tsx",
+          "start": 12,
+          "end": 16,
+          "highlight": [12]
+        }
+      ]
+    },
+    "card": {
+      "explanation": "Google checks it’s really you, then hands the app a digital ID card. It says who you are and which app it’s for. Google signs it, so any change to the card can be spotted.",
+      "code": [
+        {
+          "file": "app/login.tsx",
+          "start": 18,
+          "end": 21,
+          "highlight": [18]
+        }
+      ]
+    },
+    "send": {
+      "explanation": "Your phone can’t be trusted to say “this person is fine”, because anyone can tamper with an app on their own phone. So it sends the card to Shelf’s server to be checked.",
+      "code": [
+        {
+          "file": "app/api.ts",
+          "start": 4,
+          "end": 8,
+          "highlight": [4, 7]
+        }
+      ]
+    },
+    "check": {
+      "explanation": "Did Google really sign it? Was it made for Shelf? Is it still in date? If any answer is no, the server stops here.",
+      "withoutThis": "Anyone could make a card with your name on it and get into your account.",
+      "code": [
+        {
+          "file": "server/auth.ts",
+          "start": 26,
+          "end": 33,
+          "highlight": [26, 28]
+        }
+      ]
+    },
+    "lookup": {
+      "explanation": "The server searches for a user with your Google ID. If it finds one, that’s you. If not, it creates a new user.",
+      "code": [
+        {
+          "file": "server/auth.ts",
+          "start": 10,
+          "end": 19,
+          "highlight": [10, 11, 16]
+        }
+      ]
+    },
+    "keys": {
+      "explanation": "The first key opens the app but stops working after 15 minutes. The second lasts 30 days and is used to get a new first key. The database keeps only a scrambled copy of the second one.",
+      "code": [
+        {
+          "file": "server/keys.ts",
+          "start": 8,
+          "end": 21,
+          "highlight": [8, 9, 12, 13, 18]
+        }
+      ]
+    },
+    "keep": {
+      "explanation": "Both keys go into the phone’s secure storage, so you stay signed in. If you’re new, Shelf shows you a welcome screen. Otherwise, you go straight to your books.",
+      "withoutThis": "You’d have to sign in again every time you opened the app.",
+      "code": [
+        {
+          "file": "app/login.tsx",
+          "start": 25,
+          "end": 27,
+          "highlight": [25, 27]
+        }
+      ]
+    }
+  }
+}

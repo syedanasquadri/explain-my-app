@@ -1,0 +1,7 @@
+# Notes for AI coding tools
+
+- Open a pull request for every change. Don't push to `main`.
+- Write the description with every section of `.github/pull_request_template.md`, in the same order. GitHub only fills it in on the website, so copy it yourself when you use the command line or API.
+- Tick only what you have checked. Leave "I can explain every change" for the author.
+- Run `npm run check` and `npm run test:browser` before you push.
+- Never add code, tours or names from private projects. Use the made-up apps in `examples/`.

@@ -1,0 +1,291 @@
+@import "./fonts.css";
+
+:root {
+  color-scheme: light dark;
+  --panel: light-dark(#fff, #1d0a0e);
+  --ink: light-dark(#26070d, #fff3f0);
+  --soft: light-dark(#7a4a51, #d3a7ab);
+  --line: light-dark(#f0dcdc, #42191f);
+  --code: light-dark(#fdf4f2, #2a1015);
+  --highlight: light-dark(#ffe9a3, #5a4410);
+  --keyword: light-dark(#b42335, #ff9aa5);
+  --string: light-dark(#1f6b52, #8fdcbc);
+  --red: #b42335;
+  --yellow: #ffc736;
+  --gutter: clamp(18px, 2.4vw, 34px);
+  --title-font: "Gabarito", system-ui, sans-serif;
+  --text-font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --code-font: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  display: grid;
+  grid-template: 100% / minmax(0, 1fr) minmax(380px, 460px);
+  margin: 0;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--ink);
+  font: 17px / 1.5 var(--text-font);
+}
+
+/* The 3D scene */
+#stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--red);
+}
+#stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 8px 12px;
+  border-radius: 99px;
+  background: #7d1323;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.label.moving {
+  z-index: 1;
+  background: var(--yellow);
+  color: #26070d;
+}
+#progress {
+  position: absolute;
+  inset: auto 24px 16px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+#progress button {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  padding: 0;
+}
+#progress button::after {
+  content: "";
+  position: absolute;
+  inset: 19px 0 auto;
+  height: 6px;
+  border-radius: 6px;
+  background: #ffffff4d;
+}
+#progress button.reached::after {
+  background: var(--yellow);
+}
+#progress button:hover::after {
+  background: #fff;
+}
+
+/* The explanation beside it */
+#panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+#content {
+  flex: 1;
+  padding: clamp(20px, 3vw, 36px) var(--gutter);
+  overflow-y: auto;
+}
+h1 {
+  margin: 0 0 12px;
+  font: 700 clamp(28px, 2.7vw, 38px) / 1.08 var(--title-font);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+p {
+  max-width: 60ch;
+  margin: 0 0 16px;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.place {
+  margin-bottom: 6px;
+  color: var(--soft);
+  font-size: 16px;
+}
+.note {
+  color: var(--soft);
+  font-size: 14px;
+}
+.word {
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.word b {
+  display: block;
+}
+
+.file {
+  margin: 20px 0 6px;
+  color: var(--soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+pre {
+  margin: 0 0 16px;
+  padding: 10px 0;
+  border-radius: 10px;
+  background: var(--code);
+  font: 13.5px / 1.65 var(--code-font);
+}
+.line {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding-right: 14px;
+}
+.line::before {
+  content: attr(data-number);
+  padding-right: 14px;
+  color: var(--soft);
+  text-align: right;
+}
+.line.highlighted {
+  background: var(--highlight);
+}
+.line span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.keyword {
+  color: var(--keyword);
+}
+.string {
+  color: var(--string);
+}
+
+.steps {
+  margin: 24px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.steps button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+}
+.steps button:hover {
+  background: var(--code);
+}
+.steps small {
+  color: var(--soft);
+  font: 15px var(--text-font);
+  text-align: right;
+}
+
+/* Buttons */
+button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: 600 17px var(--title-font);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+:is(button, a):focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+.primary {
+  background: var(--red);
+  color: #fff;
+}
+.primary:hover {
+  background: #93182a;
+}
+.secondary {
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.secondary:hover:enabled {
+  box-shadow: inset 0 0 0 2px var(--soft);
+}
+.try {
+  width: 100%;
+  margin: 2px 0 16px;
+  background: var(--yellow);
+  color: #26070d;
+}
+#controls {
+  display: flex;
+  gap: 10px;
+  padding: 14px var(--gutter);
+  border-top: 1px solid var(--line);
+}
+#controls .primary {
+  flex: 1;
+}
+#play {
+  width: 92px;
+  padding: 0;
+}
+
+@media (max-width: 860px) {
+  body {
+    display: block;
+    overflow: auto;
+  }
+  #stage {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 46svh;
+  }
+  #panel {
+    height: auto;
+    min-height: 54svh;
+  }
+  #content {
+    overflow: visible;
+  }
+  #controls {
+    position: sticky;
+    bottom: 0;
+    background: var(--panel);
+  }
+  .label {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  #progress {
+    inset: auto 12px 4px;
+  }
+}

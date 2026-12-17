@@ -1,25 +1,56 @@
 {
   "name": "explain-my-app",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "type": "module",
-  "description": "See how your own app works, as an animated 3D tour",
-  "scripts": {
-    "extract": "node scripts/extract.mjs",
-    "build": "node scripts/build.mjs",
-    "test": "node --test"
+  "description": "An MCP server that shows you how your own app works, as an animated 3D tour",
+  "keywords": [
+    "mcp",
+    "learning",
+    "visualization",
+    "threejs"
+  ],
+  "license": "UNLICENSED",
+  "author": "Syed Anas Quadri",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syedanasquadri/explain-my-app.git"
   },
+  "type": "module",
+  "bin": {
+    "explain-my-app": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
   "engines": {
-    "node": ">=20.11"
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "example": "node scripts/example.mjs",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm run build && npm test"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@fontsource-variable/gabarito": "^5.3.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
     "gsap": "^3.15.1",
-    "three": "^0.187.0"
-  },
-  "devDependencies": {
-    "esbuild": "^0.28.2"
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
