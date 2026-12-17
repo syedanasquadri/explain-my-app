@@ -1,6 +1,41 @@
-// Bundles everything into one HTML file that opens without a server.
-import {build} from 'esbuild';import fs from 'node:fs';
-const r=await build({entryPoints:['src/main.js'],bundle:true,minify:true,write:false,outdir:'x',loader:{'.woff2':'dataurl'},format:'iife',target:'es2020',legalComments:'none'});
-const get=e=>r.outputFiles.find(f=>f.path.endsWith(e)).text;
-const html=fs.readFileSync('src/page.html','utf8').replace('/*FONTS*/',()=>get('.css')).replace('/*JS*/',()=>get('.js').replace(/<\/script/g,'<\\/script'));
-fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.html',html);console.log(`dist/index.html (${html.length/1024|0} KB)`);
+// Builds the MCP server (dist/index.js) and the page it fills in (dist/viewer.html).
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { build } from "esbuild";
+
+await rm("dist", { recursive: true, force: true });
+await mkdir("dist");
+
+await build({
+  entryPoints: ["src/server/index.ts"],
+  outfile: "dist/index.js",
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node20",
+  packages: "external",
+});
+
+const bundle = (entryPoint, options) =>
+  build({
+    entryPoints: [entryPoint],
+    bundle: true,
+    minify: true,
+    write: false,
+    target: "es2022",
+    legalComments: "inline",
+    ...options,
+  }).then(({ outputFiles }) => outputFiles[0].text);
+
+const [script, styles, page] = await Promise.all([
+  bundle("src/viewer/main.ts", { format: "iife" }),
+  bundle("src/viewer/style.css", { loader: { ".woff2": "dataurl" } }),
+  readFile("src/viewer/page.html", "utf8"),
+]);
+
+// One file with everything inside, so a tour opens without a server or internet.
+const html = page
+  .replace("__STYLES__", () => styles)
+  .replace("__SCRIPT__", () => script.replaceAll("</script", "<\\/script"));
+await writeFile("dist/viewer.html", html);
+
+console.log(`Built dist/index.js and dist/viewer.html (${Math.round(html.length / 1024)} KB)`);

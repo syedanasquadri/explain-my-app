@@ -1,0 +1,17 @@
+{
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!examples/*/app",
+      "!examples/*/server",
+      "!src/viewer/page.html",
+      "!package-lock.json"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "linter": {
+    "enabled": true,
+    "rules": { "style": { "noDescendingSpecificity": "off" } }
+  }
+}
