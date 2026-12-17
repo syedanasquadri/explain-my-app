@@ -23,37 +23,24 @@ Other kinds of login, such as email and password or NextAuth, don't have a scene
 
 ## Try it
 
-You need Node.js 20 or newer. It isn't on npm yet, so build it first:
+You need Node.js 20 or newer.
+
+### Claude Code
 
 ```bash
-git clone https://github.com/syedanasquadri/explain-my-app.git
-cd explain-my-app
-npm install
-npm run build
+claude mcp add explain-my-app -- npx -y explain-my-app
 ```
 
-See a tour of the made-up example app:
+### Cursor
 
-```bash
-npm run example
-```
-
-### Add it to Claude Code
-
-```bash
-claude mcp add explain-my-app -- node "$(pwd)/dist/index.js"
-```
-
-### Add it to Cursor
-
-Put this in `~/.cursor/mcp.json`, with your own path:
+Put this in `~/.cursor/mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "explain-my-app": {
-      "command": "node",
-      "args": ["/path/to/explain-my-app/dist/index.js"]
+      "command": "npx",
+      "args": ["-y", "explain-my-app"]
     }
   }
 }
@@ -71,6 +58,9 @@ Then open your project and ask: _"Show me how login works in my app."_
 ## Development
 
 ```bash
+npm install
+npm run build
+npm run example        # opens a tour of a made-up app
 npm run check          # formatting, types, build and unit tests
 npm run test:browser   # opens real tours in Chromium
 ```
@@ -82,3 +72,7 @@ The first browser test run needs `npx playwright install chromium`. To understan
 TypeScript, the [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk), [Three.js](https://threejs.org), [GSAP](https://gsap.com), Zod, Vitest and Playwright. The fonts are Gabarito and Atkinson Hyperlegible.
 
 It grew out of [Beyond Vibe Coding](https://syedanasquadri.github.io/Beyond-Vibe-Coding/), a free handbook on building real products with AI.
+
+## Licence
+
+[MIT](LICENSE). Tour pages also include work under [other licences](THIRD_PARTY_NOTICES.md).

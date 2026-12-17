@@ -1,7 +1,6 @@
 {
   "name": "explain-my-app",
   "version": "0.1.0",
-  "private": true,
   "description": "An MCP server that shows you how your own app works, as an animated 3D tour",
   "keywords": [
     "mcp",
@@ -9,7 +8,7 @@
     "visualization",
     "threejs"
   ],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "Syed Anas Quadri",
   "repository": {
     "type": "git",
@@ -20,7 +19,8 @@
     "explain-my-app": "dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
     "node": ">=20"
@@ -33,7 +33,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm run build && npm test"
+    "check": "npm run lint && npm run typecheck && npm run build && npm test",
+    "prepublishOnly": "npm run check"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -52,5 +53,7 @@
     "three": "^0.187.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "homepage": "https://github.com/syedanasquadri/explain-my-app#readme",
+  "bugs": "https://github.com/syedanasquadri/explain-my-app/issues"
 }
