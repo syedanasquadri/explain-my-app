@@ -1,0 +1,121 @@
+{
+  "folders": [
+    {
+      "name": "web",
+      "path": "web"
+    },
+    {
+      "name": "server",
+      "path": "server"
+    }
+  ],
+  "app": {
+    "name": "Potluck",
+    "tagline": "Plan dinners together",
+    "homeTitle": "Your dinners",
+    "device": "browser"
+  },
+  "facts": {
+    "checksAudience": false,
+    "rejection": {
+      "status": 403,
+      "line": 14
+    },
+    "userFields": ["google_id", "full_name", "id"],
+    "accessKey": {
+      "lasts": "7 days"
+    },
+    "refreshKey": null
+  },
+  "steps": {
+    "tap": {
+      "explanation": "Potluck asks Google to draw its own sign-in button. When you click it, Google’s window opens, so Potluck never sees your password.",
+      "code": [
+        {
+          "file": "login.js",
+          "start": 3,
+          "end": 7,
+          "highlight": [3, 5]
+        }
+      ]
+    },
+    "card": {
+      "explanation": "Google checks it’s you, then gives the page a digital ID card. Potluck calls it the “credential”.",
+      "code": [
+        {
+          "file": "login.js",
+          "start": 9,
+          "end": 9,
+          "highlight": [9]
+        }
+      ]
+    },
+    "send": {
+      "explanation": "The page sends your card to Potluck’s server, because the server has to check it before letting you in.",
+      "code": [
+        {
+          "file": "login.js",
+          "start": 10,
+          "end": 14,
+          "highlight": [10, 13]
+        }
+      ]
+    },
+    "check": {
+      "explanation": "The server checks that Google signed the card and that it’s still in date. It doesn’t check that the card was made for Potluck, which is a gap worth fixing.",
+      "withoutThis": "Anyone could write a card with your name on it and see your dinners.",
+      "code": [
+        {
+          "folder": "server",
+          "file": "login.js",
+          "start": 9,
+          "end": 15,
+          "highlight": [11]
+        }
+      ]
+    },
+    "lookup": {
+      "explanation": "The server saves you as a new guest. If you’ve been here before, it finds you by your Google ID and updates your name instead.",
+      "code": [
+        {
+          "folder": "server",
+          "file": "login.js",
+          "start": 17,
+          "end": 21,
+          "highlight": [18, 19]
+        }
+      ]
+    },
+    "keys": {
+      "explanation": "The server makes one key that works for 7 days. After that, you sign in again.",
+      "code": [
+        {
+          "folder": "server",
+          "file": "login.js",
+          "start": 23,
+          "end": 23,
+          "highlight": [23]
+        }
+      ]
+    },
+    "keep": {
+      "explanation": "The key goes into a cookie that code on the page can’t read. Your browser sends it back each time, so Potluck knows it’s you. Then it opens your dinners.",
+      "withoutThis": "You’d have to sign in again on every page.",
+      "code": [
+        {
+          "folder": "server",
+          "file": "login.js",
+          "start": 24,
+          "end": 24,
+          "highlight": [24]
+        },
+        {
+          "file": "login.js",
+          "start": 20,
+          "end": 20,
+          "highlight": [20]
+        }
+      ]
+    }
+  }
+}
