@@ -1,0 +1,322 @@
+[
+ {
+  "title": "You tap the button",
+  "where": "On your phone",
+  "text": "Shelf never asks you for a password. It opens Google’s own sign-in window and waits for an answer.",
+  "without": "Shelf would have to store passwords itself, which is much harder to keep safe.",
+  "file": "app/login.tsx",
+  "mark": [
+   12
+  ],
+  "code": [
+   [
+    [
+     12,
+     "const answer = await GoogleSignin.signIn();"
+    ],
+    [
+     13,
+     ""
+    ],
+    [
+     14,
+     "if (answer.type === \"cancelled\") {"
+    ],
+    [
+     15,
+     "  return;"
+    ],
+    [
+     16,
+     "}"
+    ]
+   ]
+  ]
+ },
+ {
+  "title": "Google gives you an ID card",
+  "where": "At Google",
+  "text": "Google checks it’s really you, then hands the app a digital ID card. It says who you are and which app it’s for. Google signs it, so any change to the card can be spotted.",
+  "word": [
+   "ID token",
+   "The digital ID card Google hands to the app."
+  ],
+  "file": "app/login.tsx",
+  "mark": [
+   18
+  ],
+  "code": [
+   [
+    [
+     18,
+     "const { idToken } = answer.data;"
+    ],
+    [
+     19,
+     "if (!idToken) {"
+    ],
+    [
+     20,
+     "  return setError(\"Google didn't send an ID. Try again.\");"
+    ],
+    [
+     21,
+     "}"
+    ]
+   ]
+  ]
+ },
+ {
+  "title": "The app sends the card to the server",
+  "where": "Phone to server",
+  "text": "Your phone can’t be trusted to say “this person is fine”, because anyone can tamper with an app on their own phone. So it sends the card to Shelf’s server to be checked.",
+  "word": [
+   "API request",
+   "A message from the app asking the server to do something."
+  ],
+  "file": "app/api.ts",
+  "mark": [
+   4,
+   7
+  ],
+  "code": [
+   [
+    [
+     4,
+     "const reply = await fetch(`${API_URL}/auth/google`, {"
+    ],
+    [
+     5,
+     "  method: \"POST\","
+    ],
+    [
+     6,
+     "  headers: { \"Content-Type\": \"application/json\" },"
+    ],
+    [
+     7,
+     "  body: JSON.stringify({ idToken }),"
+    ],
+    [
+     8,
+     "});"
+    ]
+   ]
+  ]
+ },
+ {
+  "title": "The server checks the card",
+  "where": "On the server",
+  "text": "Did Google really sign it? Was it made for Shelf? Is it still in date? If any answer is no, the server stops here.",
+  "without": "Anyone could make a card with your name on it and get into your account.",
+  "fake": true,
+  "file": "server/auth.ts",
+  "mark": [
+   26,
+   28
+  ],
+  "code": [
+   [
+    [
+     26,
+     "  const ticket = await google.verifyIdToken({"
+    ],
+    [
+     27,
+     "    idToken,"
+    ],
+    [
+     28,
+     "    audience: process.env.GOOGLE_CLIENT_ID,"
+    ],
+    [
+     29,
+     "  });"
+    ],
+    [
+     30,
+     "  return ticket.getPayload()!;"
+    ],
+    [
+     31,
+     "} catch {"
+    ],
+    [
+     32,
+     "  throw new HttpError(401, \"This ID isn't valid.\");"
+    ],
+    [
+     33,
+     "}"
+    ]
+   ]
+  ]
+ },
+ {
+  "title": "The database looks for you",
+  "where": "In the database",
+  "text": "The server searches for a user with your Google ID. If it finds one, that’s you. If not, it creates a new user.",
+  "word": [
+   "Database query",
+   "A question the server asks the database, such as “do we know this person?”"
+  ],
+  "file": "server/auth.ts",
+  "mark": [
+   10,
+   11,
+   16
+  ],
+  "code": [
+   [
+    [
+     10,
+     "let user = await db.user.findUnique({"
+    ],
+    [
+     11,
+     "  where: { googleId: card.sub },"
+    ],
+    [
+     12,
+     "});"
+    ],
+    [
+     13,
+     "const isNew = !user;"
+    ],
+    [
+     14,
+     ""
+    ],
+    [
+     15,
+     "if (!user) {"
+    ],
+    [
+     16,
+     "  user = await db.user.create({"
+    ],
+    [
+     17,
+     "    data: { googleId: card.sub, name: card.name },"
+    ],
+    [
+     18,
+     "  });"
+    ],
+    [
+     19,
+     "}"
+    ]
+   ]
+  ]
+ },
+ {
+  "title": "The server makes you two keys",
+  "where": "Server to database",
+  "text": "The first key opens the app but stops working after 15 minutes. The second lasts 30 days and is used to get a new first key. The database keeps only a scrambled copy of the second one.",
+  "word": [
+   "Hash",
+   "A scrambled copy that can be compared, but not turned back into the key."
+  ],
+  "file": "server/keys.ts",
+  "mark": [
+   8,
+   9,
+   12,
+   13,
+   18
+  ],
+  "code": [
+   [
+    [
+     8,
+     "const accessToken = jwt.sign({ userId }, process.env.JWT_SECRET!, {"
+    ],
+    [
+     9,
+     "  expiresIn: \"15m\","
+    ],
+    [
+     10,
+     "});"
+    ],
+    [
+     11,
+     ""
+    ],
+    [
+     12,
+     "const refreshToken = randomBytes(32).toString(\"hex\");"
+    ],
+    [
+     13,
+     "const scrambled = createHash(\"sha256\").update(refreshToken).digest(\"hex\");"
+    ],
+    [
+     14,
+     ""
+    ],
+    [
+     15,
+     "await db.session.create({"
+    ],
+    [
+     16,
+     "  data: {"
+    ],
+    [
+     17,
+     "    userId,"
+    ],
+    [
+     18,
+     "    tokenHash: scrambled,"
+    ],
+    [
+     19,
+     "    expiresAt: new Date(Date.now() + 30 * DAY),"
+    ],
+    [
+     20,
+     "  },"
+    ],
+    [
+     21,
+     "});"
+    ],
+    [
+     22,
+     ""
+    ]
+   ]
+  ]
+ },
+ {
+  "title": "Your phone keeps the keys",
+  "where": "Back on your phone",
+  "text": "Both keys go into the phone’s secure storage, so you stay signed in. If you’re new, Shelf shows you a welcome screen. Otherwise, you go straight to your books.",
+  "without": "You’d have to sign in again every time you opened the app.",
+  "file": "app/login.tsx",
+  "mark": [
+   25,
+   27
+  ],
+  "code": [
+   [
+    [
+     25,
+     "await saveKeys(session.accessToken, session.refreshToken);"
+    ],
+    [
+     26,
+     ""
+    ],
+    [
+     27,
+     "router.replace(session.isNew ? \"/welcome\" : \"/books\");"
+    ]
+   ]
+  ]
+ }
+]

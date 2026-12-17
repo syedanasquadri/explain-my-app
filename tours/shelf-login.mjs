@@ -1,0 +1,33 @@
+// The part the user's AI will write: what each step means and which lines of their code it points at.
+// scripts/extract.mjs reads the real lines from the project folder.
+export const root='examples/shelf';
+export const steps=[
+ {title:'You tap the button', where:'On your phone',
+  text:'Shelf never asks you for a password. It opens Google’s own sign-in window and waits for an answer.',
+  without:'Shelf would have to store passwords itself, which is much harder to keep safe.',
+  file:'app/login.tsx',lines:[[12, 16]],mark:[12]},
+ {title:'Google gives you an ID card', where:'At Google',
+  text:'Google checks it’s really you, then hands the app a digital ID card. It says who you are and which app it’s for. Google signs it, so any change to the card can be spotted.',
+  word:['ID token','The digital ID card Google hands to the app.'],
+  file:'app/login.tsx',lines:[[18, 21]],mark:[18]},
+ {title:'The app sends the card to the server', where:'Phone to server',
+  text:'Your phone can’t be trusted to say “this person is fine”, because anyone can tamper with an app on their own phone. So it sends the card to Shelf’s server to be checked.',
+  word:['API request','A message from the app asking the server to do something.'],
+  file:'app/api.ts',lines:[[4, 8]],mark:[4, 7]},
+ {title:'The server checks the card', where:'On the server',
+  text:'Did Google really sign it? Was it made for Shelf? Is it still in date? If any answer is no, the server stops here.',
+  without:'Anyone could make a card with your name on it and get into your account.',
+  fake:true, file:'server/auth.ts',lines:[[26, 33]],mark:[26, 28]},
+ {title:'The database looks for you', where:'In the database',
+  text:'The server searches for a user with your Google ID. If it finds one, that’s you. If not, it creates a new user.',
+  word:['Database query','A question the server asks the database, such as “do we know this person?”'],
+  file:'server/auth.ts',lines:[[10, 19]],mark:[10, 11, 16]},
+ {title:'The server makes you two keys', where:'Server to database',
+  text:'The first key opens the app but stops working after 15 minutes. The second lasts 30 days and is used to get a new first key. The database keeps only a scrambled copy of the second one.',
+  word:['Hash','A scrambled copy that can be compared, but not turned back into the key.'],
+  file:'server/keys.ts',lines:[[8, 22]],mark:[8, 9, 12, 13, 18]},
+ {title:'Your phone keeps the keys', where:'Back on your phone',
+  text:'Both keys go into the phone’s secure storage, so you stay signed in. If you’re new, Shelf shows you a welcome screen. Otherwise, you go straight to your books.',
+  without:'You’d have to sign in again every time you opened the app.',
+  file:'app/login.tsx',lines:[[25, 27]],mark:[25, 27]},
+];
