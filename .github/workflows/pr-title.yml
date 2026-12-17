@@ -1,0 +1,21 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the title format
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! grep -qE '^(feat|fix|docs|test|refactor|perf|ci|chore)(\([a-z0-9-]+\))?!?: [^ ].+' <<< "$TITLE"; then
+            echo "::error::Start the title with a type, such as 'feat: add an email login tour'. Types: feat, fix, docs, test, refactor, perf, ci, chore."
+            exit 1
+          fi

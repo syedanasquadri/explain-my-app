@@ -1,3 +1,6 @@
+<!-- Title: type, colon, then what it does. Example: "feat: add an email login tour"
+     Types: feat, fix, docs, test, refactor, perf, ci, chore -->
+
 ## Why
 
 <!-- The problem this solves, in one or two sentences. -->
