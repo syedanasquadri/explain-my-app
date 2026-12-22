@@ -1,23 +1,23 @@
-import { describeSteps } from "../scenes/google-sign-in.js";
+import { scenes } from "../scenes/index.js";
 import { readSnippet, TourError } from "./code.js";
 import type {
   CodeReference,
-  GoogleSignInTour,
   LineReference,
   ReadyStep,
   ReadyTour,
   Snippet,
   StepId,
+  TourForm,
   Warning,
 } from "./schema.js";
 import { maskSecrets } from "./secrets.js";
 
-const ORDER: StepId[] = ["tap", "card", "send", "check", "lookup", "keys", "keep"];
-
 /** Checks a tour against the real code and turns it into what the page shows. */
-export async function prepareTour(tour: GoogleSignInTour): Promise<ReadyTour> {
-  const copy = describeSteps(tour);
-  const warnings = findRisks(tour);
+export async function prepareTour(tour: TourForm): Promise<ReadyTour> {
+  const scene = scenes[tour.login];
+  checkForm(tour);
+  const copy = scene.describeSteps(tour);
+  const warnings = scene.findRisks(tour);
   const steps: ReadyStep[] = [];
 
   const secrets = new Set<string>();
@@ -33,12 +33,13 @@ export async function prepareTour(tour: GoogleSignInTour): Promise<ReadyTour> {
     return snippet;
   }
 
-  for (const id of ORDER) {
-    const { explanation, withoutThis, code } = tour.steps[id];
+  for (const id of scene.steps) {
+    const { explanation, withoutThis, code } = findStep(tour, id);
     const snippets: Snippet[] = [];
     for (const reference of code) snippets.push(await read(id, reference));
     steps.push({
       id,
+      title: "",
       ...copy[id],
       explanation: hide(explanation),
       withoutThis: withoutThis && hide(withoutThis),
@@ -65,7 +66,32 @@ export async function prepareTour(tour: GoogleSignInTour): Promise<ReadyTour> {
   }
 
   const color = await checkColor(tour);
-  return { app: tour.app, color, facts: tour.facts, steps };
+  return { login: tour.login, app: tour.app, color, facts: tour.facts, steps };
+}
+
+/** The form has one shape for every kind of login, so check what this kind needs. */
+function checkForm({ login, steps, facts, warnings }: TourForm) {
+  const { steps: expected, needs } = scenes[login];
+  const sent = steps.map(({ id }) => id);
+  if (sent.length !== expected.length || expected.some((id) => !sent.includes(id))) {
+    throw new TourError(
+      `The "${login}" tour needs each of these steps once: ${expected.join(", ")}. It got: ${sent.join(", ") || "none"}.`,
+    );
+  }
+  for (const fact of needs) {
+    if (facts[fact] === undefined) throw new TourError(`The "${login}" tour needs facts.${fact}.`);
+  }
+  for (const { step, title } of warnings) {
+    if (!expected.includes(step)) {
+      throw new TourError(`The "${login}" tour has no step "${step}" for the warning "${title}".`);
+    }
+  }
+}
+
+export function findStep(tour: TourForm, id: StepId): TourForm["steps"][number] {
+  const step = tour.steps.find((item) => item.id === id);
+  if (!step) throw new TourError(`The step "${id}" is missing.`);
+  return step;
 }
 
 /** The AI is told never to repeat a secret, but this makes sure. */
@@ -79,7 +105,7 @@ const oneLine = ({ line, ...place }: LineReference): CodeReference => ({
 });
 
 /** The colour can be written in many ways, but if the line only has hex codes, one must match. */
-async function checkColor({ color, folders }: GoogleSignInTour): Promise<string | null> {
+async function checkColor({ color, folders }: TourForm): Promise<string | null> {
   if (!color) return null;
   const { file, line } = color;
   const { snippet } = await readSnippet(oneLine({ folder: color.folder, file, line }), folders);
@@ -111,27 +137,4 @@ function warnAboutSecret(step: StepId, { file, lines }: Snippet, number: number)
     foundBy: "tool",
     code: { file, lines: lines.filter((line) => line.number === number) },
   };
-}
-
-function findRisks({ app, facts }: GoogleSignInTour): Warning[] {
-  const risks: Warning[] = [];
-  if (!facts.checksAudience) {
-    risks.push({
-      step: "check",
-      title: "A card made for another app would work here",
-      risk: `The server doesn't check that the ID token was made for ${app.name}. A token made for a different app could be used to sign in here.`,
-      fix: "Pass the app's client ID as the audience when verifying.",
-      foundBy: "tool",
-    });
-  }
-  if (facts.refreshKey?.stored === "plain") {
-    risks.push({
-      step: "keys",
-      title: "The database keeps a key anyone could use",
-      risk: "The refresh key is saved as it is. Anyone who can read the database could use it to sign in as that person.",
-      fix: "Save a hash of it instead.",
-      foundBy: "tool",
-    });
-  }
-  return risks;
 }

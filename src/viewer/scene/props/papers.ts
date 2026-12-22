@@ -15,6 +15,7 @@ import {
   stroke,
   write,
 } from "../kit.js";
+import { PASSWORD_LENGTH, type SceneState, TYPED_EMAIL } from "../state.js";
 
 /** The ID card the whole story follows, or a grey copy nobody signed. */
 export function createIdCard(appName: string, { fake }: { fake: boolean }) {
@@ -60,6 +61,64 @@ export function createIdCard(appName: string, { fake }: { fake: boolean }) {
     root.add(seal);
   }
   return { root, seal };
+}
+
+/** The same password always gives the same scrambled text, and any other gives something else. */
+const SCRAMBLED = { right: "9f·c2·7a…", wrong: "41·d8·0b…" };
+
+/** What the person typed, on its way to the server. The password is scrambled when it is checked. */
+export function createLoginNote(
+  state: SceneState,
+  { wrong, plain }: Record<"wrong" | "plain", boolean>,
+) {
+  const root = new THREE.Group();
+  addMesh(
+    root,
+    roundedBox(1.9, 1.2, 0.09, 0.04),
+    wrong ? material(theme.tint(0.83, 0.014)) : MATERIALS.card,
+  );
+  const front = paint(920, 570, (brush) => {
+    const scrambled = state.scrambled && !plain;
+    write(brush, "Email", 56, 110, { size: 44, weight: 500 });
+    write(brush, TYPED_EMAIL, 56, 192, { size: 76, maxWidth: 800 });
+    fillBox(brush, [56, 262, 808, 6], 3, `${theme.ink}2a`);
+    write(brush, scrambled ? "Password, scrambled" : "Password", 56, 354, {
+      size: 44,
+      weight: 500,
+    });
+    if (scrambled) {
+      const text = wrong ? SCRAMBLED.wrong : SCRAMBLED.right;
+      write(brush, text, 52, 468, { size: 96, font: FONTS.code });
+    } else {
+      for (let dot = 0; dot < PASSWORD_LENGTH; dot++) {
+        fillCircle(brush, 80 + dot * 58, 440, 19, theme.ink);
+      }
+    }
+  });
+  addPicture(root, 1.84, 1.14, front, [0, 0, 0.05]);
+  return { root, front };
+}
+
+/** What the database keeps instead of the password, or the password itself if the app does that. */
+export function createSavedPassword(plain: boolean) {
+  return createPaper(
+    1.6,
+    0.85,
+    paint(640, 340, (brush) => {
+      write(brush, plain ? "Not scrambled" : "Scrambled copy", 40, 98, {
+        size: 46,
+        weight: 500,
+        color: theme.soft,
+      });
+      if (plain) {
+        for (let dot = 0; dot < PASSWORD_LENGTH; dot++) {
+          fillCircle(brush, 62 + dot * 58, 215, 19, theme.ink);
+        }
+      } else {
+        write(brush, SCRAMBLED.right, 36, 232, { size: 90, font: FONTS.code });
+      }
+    }),
+  );
 }
 
 /** The person's row in the users table. */

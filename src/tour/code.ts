@@ -1,6 +1,6 @@
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
-import type { CodeReference, GoogleSignInTour, Snippet } from "./schema.js";
+import type { CodeReference, Snippet, TourForm } from "./schema.js";
 import { maskSecrets } from "./secrets.js";
 
 const MAX_FILE_BYTES = 1_000_000;
@@ -15,7 +15,7 @@ export class TourError extends Error {}
  */
 export async function readSnippet(
   reference: CodeReference,
-  folders: GoogleSignInTour["folders"],
+  folders: TourForm["folders"],
 ): Promise<{ snippet: Snippet; secretLines: number[] }> {
   const folder = reference.folder
     ? folders.find(({ name }) => name === reference.folder)

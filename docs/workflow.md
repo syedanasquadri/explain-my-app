@@ -24,9 +24,9 @@ Tests check that the app works. They can't tell if an explanation is correct, if
 
 ## The first release
 
-The repository stays private until all of these are done:
+The first release waits until all of these are done:
 
-- [ ] The Google sign-in tour works when a real AI tool makes it
+- [x] The Google sign-in tour works when a real AI tool makes it
 - [ ] There is a tour for email and password login
 - [ ] The AI picks the right tour, or says when none fits
 - [ ] Three other people have tried it on their own apps, and it worked

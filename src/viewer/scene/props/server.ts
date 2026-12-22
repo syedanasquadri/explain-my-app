@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import type { ReadyTour } from "../../../tour/schema.js";
 import { theme } from "../../data.js";
 import {
   addMesh,
@@ -16,8 +15,21 @@ import type { SceneState } from "../state.js";
 const GREEN = "#5fe0ac";
 const PINK = "#ff7b88";
 
-/** The app's server: it scans the card, shows the result, and hands out keys. */
-export function createServerProp({ app, facts }: ReadyTour, state: SceneState) {
+export interface ServerCheck {
+  label: string;
+  /** The app doesn't do this check, so it gets a warning instead of a tick. */
+  skipped?: boolean;
+  /** The check that stops the fake one. */
+  refusesFake?: boolean;
+}
+
+interface Words {
+  title: (state: SceneState, done: boolean) => string;
+  checks: ServerCheck[];
+}
+
+/** The app's server: it checks what arrives, shows the result, and hands out keys. */
+export function createServerProp(state: SceneState, { title, checks }: Words) {
   const root = new THREE.Group();
   const { white, blush, ink, card } = MATERIALS;
 
@@ -32,25 +44,15 @@ export function createServerProp({ app, facts }: ReadyTour, state: SceneState) {
     addMesh(root, roundedBox(0.62, 0.5, 0.1, 0.05), ink, [x, 1.72, 0.83]);
   }
 
-  const checks = [
-    { label: "Signed by Google", skipped: false },
-    {
-      label: facts.checksAudience ? `Made for ${app.name}` : "App not checked",
-      skipped: !facts.checksAudience,
-    },
-    { label: "Still in date", skipped: false },
-  ];
   const screen = paint(1040, 700, (brush) => {
-    const title = state.rejected
-      ? "Card rejected"
-      : state.checked >= checks.length
-        ? "Card accepted"
-        : "Checking the card";
-    write(brush, title, 56, 112, { size: 62, color: "#fff" });
+    write(brush, title(state, state.checked >= checks.length), 56, 112, {
+      size: 62,
+      color: "#fff",
+    });
 
-    checks.forEach(({ label, skipped }, index) => {
+    checks.forEach(({ label, skipped, refusesFake }, index) => {
       const y = 236 + index * 156;
-      const failed = state.rejected && index === 0;
+      const failed = state.rejected && refusesFake;
       const done = state.checked > index;
       const active = failed || done;
       const dot = failed ? PINK : done ? (skipped ? theme.warning : GREEN) : "#ffffff2e";

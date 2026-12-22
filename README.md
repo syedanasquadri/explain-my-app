@@ -18,9 +18,12 @@ The AI fills in facts and never writes the animation, so a tour is quick to make
 
 ## What works today
 
-This is an early version with one scene: **Google sign-in**, where an app sends Google's ID token to its own server. It fits phone apps and websites, with one session key or two.
+This is an early version with two tours. Both fit phone apps and websites, with one session key or two:
 
-Other kinds of login, such as email and password or NextAuth, don't have a scene yet. The tool asks the AI to say so instead of forcing a wrong explanation.
+- **Google sign-in**, where the app sends Google's ID token to its own server.
+- **Email and password**, where the app's own server checks the password.
+
+Other kinds of login, such as NextAuth, Firebase or magic links, don't have a tour yet. The tool asks the AI to say so instead of forcing a wrong explanation.
 
 ## Try it
 

@@ -27,7 +27,7 @@ export async function savePage(html: string, tour: ReadyTour, projectPath: strin
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "") || "app";
   const id = createHash("sha256").update(projectPath).digest("hex").slice(0, 8);
-  const file = path.join(folder, `${slug}-${id}-google-sign-in.html`);
+  const file = path.join(folder, `${slug}-${id}-${tour.login}-login.html`);
   await writeFile(file, html, { mode: 0o600 });
   return file;
 }

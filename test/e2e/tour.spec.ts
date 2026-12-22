@@ -2,13 +2,13 @@ import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { test as base, expect, type Page } from "@playwright/test";
 import { renderPage } from "../../src/tour/page.js";
-import { prepareTour } from "../../src/tour/prepare.js";
-import type { GoogleSignInTour } from "../../src/tour/schema.js";
+import { findStep, prepareTour } from "../../src/tour/prepare.js";
+import type { TourForm } from "../../src/tour/schema.js";
 import { createTheme } from "../../src/viewer/theme.js";
 import { loadExample } from "../example-tour.js";
 
 /** Opens a tour in the real page. Any error on the page fails the test. */
-const test = base.extend<{ openTour: (tour: GoogleSignInTour) => Promise<void> }>({
+const test = base.extend<{ openTour: (tour: TourForm) => Promise<void> }>({
   openTour: async ({ page }, use, info) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -30,7 +30,7 @@ test("walks through all seven steps and starts again", async ({ page, openTour }
   await expect(page.getByRole("heading")).toHaveText("What happens when you log in to Shelf?");
 
   await page.getByRole("button", { name: "Start" }).click();
-  for (const [index, { explanation }] of Object.values(tour.steps).entries()) {
+  for (const [index, { explanation }] of tour.steps.entries()) {
     await expect(currentStep(page)).toHaveAccessibleName(new RegExp(`^Step ${index + 1}:`));
     await expect(page.getByText(explanation)).toBeVisible();
     if (index < 6) await page.getByRole("button", { name: "Next", exact: true }).click();
@@ -74,7 +74,7 @@ test("works with the arrow keys", async ({ page, openTour }) => {
 
 test("fills the step's bar while it plays, until the next step", async ({ page, openTour }) => {
   const tour = await loadExample("shelf");
-  tour.steps.tap.explanation = "You press the button.";
+  findStep(tour, "tap").explanation = "You press the button.";
   await openTour(tour);
   const filled = () =>
     currentStep(page).evaluate((bar) => Number.parseFloat(bar.style.getPropertyValue("--filled")));
@@ -104,7 +104,8 @@ test("pauses on the first step", async ({ page, openTour }) => {
 
 test("shows HTML in a tour as plain text", async ({ page, openTour }) => {
   const tour = await loadExample("shelf");
-  tour.steps.tap.explanation = "<img src=x onerror=\"document.title='broken'\"> is shown as text";
+  findStep(tour, "tap").explanation =
+    "<img src=x onerror=\"document.title='broken'\"> is shown as text";
   await openTour(tour);
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByText("<img src=x")).toBeVisible();
@@ -182,6 +183,51 @@ test("still shows the problem after trying a fake card", async ({ page, openTour
   await page.getByRole("button", { name: "Try a fake card" }).click();
   await page.getByRole("button", { name: "See the problem" }).click();
   await expect(page.getByRole("heading")).toHaveText("A card made for another app would work here");
+});
+
+for (const device of ["phone", "browser"] as const) {
+  test(`walks through an email login on a ${device}`, async ({ page, openTour }) => {
+    const tour = await loadExample("tempo");
+    tour.app.device = device;
+    await openTour(tour);
+    await expect(page.getByText("Follow the yellow note")).toBeVisible();
+    await expect(page.locator("#progress button")).toHaveCount(6);
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    for (const [index, { explanation }] of tour.steps.entries()) {
+      await expect(page.getByText(explanation)).toBeVisible();
+      if (index < 5) await page.getByRole("button", { name: "Next", exact: true }).click();
+    }
+    await expect(page.getByRole("heading")).toHaveText(`Your ${device} keeps the key`);
+  });
+}
+
+test("stops a wrong password, then accepts the right one", async ({ page, openTour }) => {
+  await openTour(await loadExample("tempo"));
+  await page.getByRole("button", { name: "Step 4:" }).click();
+  await page.getByRole("button", { name: "Try a wrong password" }).click();
+  await expect(page.getByRole("heading")).toHaveText("The wrong password is stopped");
+  await expect(page.getByText("Wrong password", { exact: true })).toHaveCSS("opacity", "1");
+  await page.getByRole("button", { name: "Show the code" }).click();
+  await expect(page.locator(".highlighted")).toContainText("401");
+  await page.getByRole("button", { name: "Hide the code" }).click();
+
+  await page.getByRole("button", { name: "Try the right password" }).click();
+  await expect(page.getByRole("heading")).toHaveText("The server checks your password");
+  await expect(page.getByText("You typed", { exact: true })).toHaveCSS("opacity", "1");
+  await expect(page.getByText("Saved", { exact: true })).toHaveCSS("opacity", "1");
+});
+
+test("doesn't talk about scrambling if the app saves passwords as they are", async ({
+  page,
+  openTour,
+}) => {
+  const tour = await loadExample("tempo");
+  tour.facts.passwordCheck = "plain";
+  await openTour(tour);
+  await page.getByRole("button", { name: "Step 4:" }).click();
+  await expect(page.getByText("Hash:")).toHaveCount(0);
+  await page.getByRole("button", { name: "Try a wrong password" }).click();
+  await expect(page.getByText("It isn’t the same as the saved one")).toBeVisible();
 });
 
 for (const [name, color, words] of [

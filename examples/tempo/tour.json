@@ -1,0 +1,73 @@
+{
+  "login": "email",
+  "folders": [{ "name": "web", "path": "web" }, { "name": "server", "path": "server" }],
+  "app": {
+    "name": "Tempo",
+    "tagline": "Your running diary",
+    "homeTitle": "Your runs",
+    "device": "browser"
+  },
+  "color": { "file": "style.css", "line": 2, "hex": "#7c3aed" },
+  "warnings": [
+    {
+      "step": "lookup",
+      "title": "Strangers can find out who has an account",
+      "risk": "Tempo gives a different answer when an email has no account. Someone could try a list of emails and learn which people use Tempo.",
+      "fix": "Send the same answer, such as “Wrong email or password”, in both cases.",
+      "folder": "server",
+      "file": "login.js",
+      "line": 14
+    }
+  ],
+  "facts": {
+    "passwordCheck": "slow-hash",
+    "limitsAttempts": false,
+    "rejection": { "status": 401, "line": 19 },
+    "userFields": ["email", "name", "id"],
+    "accessKey": { "lasts": "30 days" },
+    "refreshKey": null
+  },
+  "steps": [
+    {
+      "id": "type",
+      "explanation": "You fill in the form and press the button. Tempo reads what you typed, and stops the browser from reloading the page.",
+      "code": [{ "file": "login.js", "start": 3, "end": 5, "highlight": [5] }]
+    },
+    {
+      "id": "send",
+      "explanation": "The page sends your email and password to Tempo’s server. The page can’t check them itself, because anyone can change what a page does.",
+      "code": [{ "file": "login.js", "start": 7, "end": 11, "highlight": [7, 10] }]
+    },
+    {
+      "id": "lookup",
+      "explanation": "The server asks the database for a runner with your email. It makes the email lowercase first, so capital letters don’t matter.",
+      "code": [
+        { "folder": "server", "file": "login.js", "start": 10, "end": 15, "highlight": [10, 11] }
+      ]
+    },
+    {
+      "id": "check",
+      "explanation": "Tempo never saved your real password, only a scrambled copy. It scrambles what you typed in the same way and compares the two.",
+      "withoutThis": "Anyone who knows your email could read your running diary.",
+      "code": [
+        { "folder": "server", "file": "login.js", "start": 17, "end": 20, "highlight": [17] }
+      ]
+    },
+    {
+      "id": "keys",
+      "explanation": "The server makes a long random key that nobody could guess. It saves a scrambled copy in the database, next to your account, and the key works for 30 days.",
+      "code": [
+        { "folder": "server", "file": "session.js", "start": 7, "end": 9, "highlight": [7, 9] }
+      ]
+    },
+    {
+      "id": "keep",
+      "explanation": "Your browser keeps the key in a cookie that code on the page can’t read. It shows the key on every visit, so you don’t type your password again. Then Tempo opens your runs.",
+      "withoutThis": "You’d have to log in again on every page.",
+      "code": [
+        { "folder": "server", "file": "session.js", "start": 11, "end": 16, "highlight": [11, 12] },
+        { "file": "login.js", "start": 17, "end": 17, "highlight": [17] }
+      ]
+    }
+  ]
+}
