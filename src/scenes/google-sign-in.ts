@@ -1,40 +1,33 @@
 import type { GoogleSignInTour, StepId } from "../tour/schema.js";
 
-type Device = GoogleSignInTour["app"]["device"];
-
 interface StepCopy {
   title: string;
-  place: string;
   word?: { term: string; meaning: string };
 }
 
 /** The fixed words of the scene. The AI writes the explanation that goes with each step. */
 export function describeSteps(tour: GoogleSignInTour): Record<StepId, StepCopy> {
-  const device = deviceName(tour.app.device);
+  const phone = tour.app.device === "phone";
   const twoKeys = tour.facts.refreshKey !== null;
 
   return {
     tap: {
-      title: tour.app.device === "phone" ? "You tap the button" : "You click the button",
-      place: device.place,
+      title: phone ? "You tap the button" : "You click the button",
     },
     card: {
       title: "Google gives you an ID card",
-      place: "At Google",
       word: { term: "ID token", meaning: "The digital ID card Google hands to the app." },
     },
     send: {
       title: "The app sends the card to the server",
-      place: `${device.noun} to server`,
       word: {
         term: "API request",
         meaning: "A message from the app asking the server to do something.",
       },
     },
-    check: { title: "The server checks the card", place: "On the server" },
+    check: { title: "The server checks the card" },
     lookup: {
       title: "The database looks for you",
-      place: "In the database",
       word: {
         term: "Database query",
         meaning: "A question the server asks the database, such as “do we know this person?”",
@@ -42,7 +35,6 @@ export function describeSteps(tour: GoogleSignInTour): Record<StepId, StepCopy> 
     },
     keys: {
       title: twoKeys ? "The server makes you two keys" : "The server makes you a key",
-      place: twoKeys ? "Server to database" : "On the server",
       word:
         tour.facts.refreshKey?.stored === "scrambled"
           ? {
@@ -55,16 +47,9 @@ export function describeSteps(tour: GoogleSignInTour): Record<StepId, StepCopy> 
             },
     },
     keep: {
-      title: `Your ${device.noun.toLowerCase()} keeps the ${twoKeys ? "keys" : "key"}`,
-      place: `Back ${device.place.toLowerCase()}`,
+      title: `Your ${phone ? "phone" : "browser"} keeps the ${twoKeys ? "keys" : "key"}`,
     },
   };
-}
-
-function deviceName(device: Device) {
-  return device === "phone"
-    ? { noun: "Phone", place: "On your phone" }
-    : { noun: "Browser", place: "In your browser" };
 }
 
 /** What the AI reads before it makes a tour. */
@@ -95,12 +80,26 @@ If the app and the server are in separate folders, pass both in "folders".
 - userFields: real column names from the users table.
 - rejection: the status and line for a bad ID token.
 
+## Find the app's main colour
+The tour is drawn in the app's own colour. Look in the Tailwind config, CSS variables, theme file or
+the main button's styles. Send the brand or main button colour, not a grey, black or white one if
+there is a choice. Give the line that sets it. Send null if the app has no clear colour.
+
+## Look for problems
+While you read, look for real security problems in this login, such as matching people by email
+without checking that Google verified it. For each one, add a warning with the line that causes it.
+- Only report what you can see in the code. If another file could already handle it, read that file.
+- Leave out style, speed and "nice to have" ideas. No warnings is a good result.
+- Leave out a missing audience check, a refresh key saved as plain text and secrets in the shown
+  code. The tour already warns about those.
+- Write the title and risk for a beginner. Never include a password or key.
+
 ## How to write each explanation
 - Write for someone who has never learned to code.
 - Use 1 to 4 short sentences. Explain a technical word the first time, or leave it out.
 - Say what this app's code does, not what apps usually do. Name the app.
 - Call the ID token "the card" and session tokens "keys", to match the scene.
-- If the code does something risky or is missing a check, say so plainly.
+- Keep problems out of the explanations. They have their own place in the tour.
 
-After create_tour, tell the person the tour is open and repeat any warnings it returned in simple
+After create_tour, tell the person the tour is open and repeat the problems it returned in simple
 words.`;

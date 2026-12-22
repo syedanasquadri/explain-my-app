@@ -46,7 +46,7 @@ export function createServer({ version, templatePath }: Options): McpServer {
     },
     async (tour) => {
       try {
-        const { ready, warnings } = await prepareTour(tour);
+        const ready = await prepareTour(tour);
         const html = renderPage(await readFile(templatePath, "utf8"), ready);
         const file = await savePage(html, ready, tour.folders[0]?.path ?? "");
         const opened = await openInBrowser(file);
@@ -56,9 +56,18 @@ export function createServer({ version, templatePath }: Options): McpServer {
             ? `The tour is open in the browser. It is saved at ${file}`
             : `The tour is ready. Ask the person to open this file in a browser: ${file}`,
         ];
+        const warnings = ready.steps.flatMap((step) => step.warnings);
         if (warnings.length) {
-          lines.push("", "Tell the person about these problems in their code:");
-          lines.push(...warnings.map((warning) => `- ${warning}`));
+          lines.push(
+            "",
+            "The tour shows these problems in their code. Tell the person about them, and that the ones you found still need checking:",
+          );
+          lines.push(
+            ...warnings.map(({ title, risk, fix, foundBy }) => {
+              const source = foundBy === "ai" ? "Found by you" : "Found by the tool";
+              return `- ${title}. ${risk} ${fix} (${source})`;
+            }),
+          );
         }
         return text(lines.join("\n"));
       } catch (error) {

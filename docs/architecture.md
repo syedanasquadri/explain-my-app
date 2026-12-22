@@ -16,7 +16,7 @@ flowchart LR
 | `src/server`       | Talks to the AI tool over MCP, and opens the browser                     |
 | `src/tour`         | Checks a tour, reads the code lines, hides secrets and fills in the page |
 | `src/scenes`       | The guide the AI reads, and the words that never change                  |
-| `src/viewer`       | The page: panel, player and 3D scene                                     |
+| `src/viewer`       | The page: card, player, colours and 3D scene                             |
 | `src/viewer/scene` | `stage` draws, `props` are the objects, `story` is the animation         |
 
 ## Decisions
@@ -35,7 +35,18 @@ This proves the code is real. It doesn't prove the explanation is right, which s
 
 ### Gaps in the code are shown
 
-If a server skips a check, the scene shows a yellow warning instead of a tick, and the AI is told to explain it. Learning that your own login has a hole is worth more than a perfect-looking tour.
+Learning that your own login has a hole is worth more than a perfect-looking tour, so problems get their own card on the step they belong to. They come from two places:
+
+- **Our own checks** (`findRisks` in `src/tour/prepare.ts`) catch a missing audience check, a refresh key saved as plain text and secrets in the shown code.
+- **The AI** can add up to five more. The server checks that the line exists, but it can't check that the AI is right. The card says so.
+
+### One card, one thing at a time
+
+The scene fills the screen and all the words are on one card below the action, so nobody has to look back and forth. The card shows the explanation, the code or a problem, never all of them. The camera moves to keep the objects above the card, and long text scrolls inside it.
+
+### Every colour comes from one
+
+The AI sends the app's main colour and the line it found it on. `src/viewer/theme.ts` makes all the other shades from it, and limits how light or dark they get, so any colour stays readable. Two things don't follow the app: green means passed and yellow means a problem. The card people follow is yellow too, but turns blue in yellow, orange and lime apps.
 
 ### One timeline drives the scene
 

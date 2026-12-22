@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { theme } from "../../data.js";
 
 type FloorPoint = [x: number, z: number];
 const WIDTH = 0.34;
@@ -29,6 +30,6 @@ export function createRoute(points: FloorPoint[]) {
   geometry.setIndex(faces);
   return new THREE.Mesh(
     geometry,
-    new THREE.MeshBasicMaterial({ color: "#981a2b", side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ color: theme.path, side: THREE.DoubleSide }),
   );
 }

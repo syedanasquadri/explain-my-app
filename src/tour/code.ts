@@ -22,7 +22,7 @@ export async function readSnippet(
     : folders[0];
   if (!folder) throw new TourError(`There is no folder called "${reference.folder}".`);
 
-  const file = await findFile(folder.path, reference.file);
+  const { file, shownPath } = await findFile(folder.path, reference.file);
   const source = (await readFile(file, "utf8")).split(/\r?\n/);
   if (reference.end > source.length) {
     throw new TourError(
@@ -46,7 +46,6 @@ export async function readSnippet(
     return { number, text, highlighted: reference.highlight.includes(number) };
   });
 
-  const shownPath = reference.file.replaceAll("\\", "/");
   return {
     // With several folders, the same file name can appear twice.
     snippet: { file: folders.length > 1 ? `${folder.name}/${shownPath}` : shownPath, lines },
@@ -54,7 +53,7 @@ export async function readSnippet(
   };
 }
 
-async function findFile(folderPath: string, file: string): Promise<string> {
+async function findFile(folderPath: string, file: string) {
   if (!path.isAbsolute(folderPath)) {
     throw new TourError(`"${folderPath}" must be an absolute path.`);
   }
@@ -85,7 +84,8 @@ async function findFile(folderPath: string, file: string): Promise<string> {
   const info = await stat(target);
   if (!info.isFile()) throw new TourError(`${file} isn't a file.`);
   if (info.size > MAX_FILE_BYTES) throw new TourError(`${file} is too large to show.`);
-  return target;
+  // Made from the folder, because the AI may send a full path that holds the person's name.
+  return { file: target, shownPath: relative.replaceAll("\\", "/") };
 }
 
 function sharedIndent(lines: string[]): number {

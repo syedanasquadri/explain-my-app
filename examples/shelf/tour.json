@@ -11,6 +11,8 @@
     "homeTitle": "Your books",
     "device": "phone"
   },
+  "color": { "file": "app/theme.ts", "line": 3, "hex": "#2456d6" },
+  "warnings": [],
   "facts": {
     "checksAudience": true,
     "rejection": {

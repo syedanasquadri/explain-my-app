@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import type { ReadyTour } from "../../../tour/schema.js";
+import { theme } from "../../data.js";
 import {
   addMesh,
   addPicture,
-  COLORS,
   FONTS,
   fillBox,
   fillCircle,
@@ -16,16 +16,18 @@ import {
   write,
 } from "../kit.js";
 
-const SOFT = "#7a4a51";
-
-/** The yellow ID card the whole story follows, or a grey copy nobody signed. */
+/** The ID card the whole story follows, or a grey copy nobody signed. */
 export function createIdCard(appName: string, { fake }: { fake: boolean }) {
   const root = new THREE.Group();
-  addMesh(root, roundedBox(1.9, 1.2, 0.09, 0.04), fake ? material("#cfc3c1") : MATERIALS.yellow);
+  addMesh(
+    root,
+    roundedBox(1.9, 1.2, 0.09, 0.04),
+    fake ? material(theme.tint(0.83, 0.014)) : MATERIALS.card,
+  );
 
   const front = paint(920, 570, (brush) => {
-    fillBox(brush, [50, 60, 210, 250], 26, "#26070d22");
-    fillCircle(brush, 155, 155, 48, COLORS.ink);
+    fillBox(brush, [50, 60, 210, 250], 26, `${theme.ink}22`);
+    fillCircle(brush, 155, 155, 48, theme.ink);
     brush.beginPath();
     brush.ellipse(155, 290, 76, 64, 0, Math.PI, 0);
     brush.fill();
@@ -35,7 +37,7 @@ export function createIdCard(appName: string, { fake }: { fake: boolean }) {
       weight: 500,
       maxWidth: 560,
     });
-    fillBox(brush, [312, 262, 330, 22], 11, "#26070d3a");
+    fillBox(brush, [312, 262, 330, 22], 11, `${theme.ink}3a`);
     write(brush, fake ? "Not signed" : "Signed by", 50, 440, { size: 48, weight: 500 });
     if (!fake) write(brush, "Google", 50, 500, { size: 48, weight: 500 });
   });
@@ -43,7 +45,7 @@ export function createIdCard(appName: string, { fake }: { fake: boolean }) {
 
   const seal = new THREE.Group();
   if (!fake) {
-    const disc = addMesh(seal, new THREE.CylinderGeometry(0.25, 0.25, 0.07, 40), MATERIALS.red);
+    const disc = addMesh(seal, new THREE.CylinderGeometry(0.25, 0.25, 0.07, 40), MATERIALS.stripe);
     disc.rotation.x = Math.PI / 2;
     const tick = paint(160, 160, (brush) => {
       const points: [number, number][] = [
@@ -66,13 +68,13 @@ export function createUserRow({ app, facts }: ReadyTour) {
     1.5,
     1.06,
     paint(600, 424, (brush) => {
-      fillCircle(brush, 96, 104, 56, "#e7b9bd");
+      fillCircle(brush, 96, 104, 56, theme.tint(0.83, 0.06));
       write(brush, "You", 184, 96, { size: 64 });
       write(brush, `user in ${app.name}`, 184, 146, { size: 38, weight: 400, maxWidth: 380 });
       facts.userFields.forEach((field, index) => {
         const y = 238 + index * 64;
-        write(brush, field, 40, y, { size: 38, weight: 500, color: SOFT, maxWidth: 195 });
-        fillBox(brush, [250, y - 26, 250 - index * 60, 28], 14, "#ecd9d5");
+        write(brush, field, 40, y, { size: 38, weight: 500, color: theme.soft, maxWidth: 195 });
+        fillBox(brush, [250, y - 26, 250 - index * 60, 28], 14, theme.tint(0.9, 0.022));
       });
     }),
   );
@@ -88,7 +90,7 @@ export function createKeyCopy(stored: "scrambled" | "plain") {
       write(brush, scrambled ? "Scrambled copy" : "The key itself", 36, 82, {
         size: 38,
         weight: 500,
-        color: SOFT,
+        color: theme.soft,
       });
       write(brush, scrambled ? "9f·c2·7a…" : "key-0042…", 32, 190, {
         size: 76,
@@ -108,13 +110,13 @@ function createPaper(width: number, height: number, front: Painting) {
 export function createKey(size: number) {
   const root = new THREE.Group();
   const key = new THREE.Group();
-  const { yellow } = MATERIALS;
+  const { card } = MATERIALS;
   key.scale.setScalar(size);
   root.add(key);
-  addMesh(key, new THREE.TorusGeometry(0.3, 0.105, 20, 44), yellow, [-0.55, 0, 0]);
-  addMesh(key, new THREE.CylinderGeometry(0.085, 0.085, 1.1, 20), yellow, [0.22, 0, 0]).rotation.z =
+  addMesh(key, new THREE.TorusGeometry(0.3, 0.105, 20, 44), card, [-0.55, 0, 0]);
+  addMesh(key, new THREE.CylinderGeometry(0.085, 0.085, 1.1, 20), card, [0.22, 0, 0]).rotation.z =
     Math.PI / 2;
-  addMesh(key, roundedBox(0.13, 0.32, 0.13, 0.03), yellow, [0.66, -0.17, 0]);
-  addMesh(key, roundedBox(0.13, 0.24, 0.13, 0.03), yellow, [0.43, -0.13, 0]);
+  addMesh(key, roundedBox(0.13, 0.32, 0.13, 0.03), card, [0.66, -0.17, 0]);
+  addMesh(key, roundedBox(0.13, 0.24, 0.13, 0.03), card, [0.43, -0.13, 0]);
   return root;
 }

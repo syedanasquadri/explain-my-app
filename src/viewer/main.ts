@@ -1,13 +1,14 @@
-import type { ReadyTour } from "../tour/schema.js";
+import { theme, tour } from "./data.js";
 import { find } from "./dom.js";
 import { createPlayer } from "./player.js";
 import { createStage } from "./scene/stage.js";
 import { createStory } from "./scene/story.js";
+import { applyTheme } from "./theme.js";
 
-const tour = JSON.parse(find("#tour").textContent ?? "") as ReadyTour;
 document.title = `How login works in ${tour.app.name}`;
+applyTheme(theme, document.documentElement);
 
-const stage = createStage(find("#stage"), find("#labels"));
+const stage = createStage(find("#stage"), find("#labels"), find("#panel"));
 const story = createStory(stage, tour);
 createPlayer(tour, story);
 

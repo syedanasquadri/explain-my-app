@@ -1,7 +1,8 @@
 import gsap from "gsap";
 import * as THREE from "three";
 import type { ReadyTour } from "../../tour/schema.js";
-import { COLORS, repaintWhenFontsLoad } from "./kit.js";
+import { theme } from "../data.js";
+import { repaintWhenFontsLoad } from "./kit.js";
 import { carry, type Point, popIn, popOut, waitAt } from "./moves.js";
 import { createDatabase } from "./props/database.js";
 import { createDevice } from "./props/device.js";
@@ -17,8 +18,8 @@ export type Story = ReturnType<typeof createStory>;
 
 const CLOSED = 0.72;
 const SCANNER: Point = [2.8, 1.66, 0.72];
-const YELLOW = new THREE.Color(COLORS.yellow);
-const lightUp = { r: YELLOW.r, g: YELLOW.g, b: YELLOW.b, duration: 0.3 };
+const LIT = new THREE.Color(theme.card);
+const lightUp = { r: LIT.r, g: LIT.g, b: LIT.b, duration: 0.3 };
 
 /** Builds the scene and its two animations: the real sign-in, and the fake card. */
 export function createStory(stage: Stage, tour: ReadyTour) {
@@ -79,6 +80,7 @@ export function createStory(stage: Stage, tour: ReadyTour) {
     resetFake() {
       fake.pause(0, false);
       props.fakeCard.root.visible = false;
+      props.card.root.visible = true;
       state.rejected = false;
     },
     /** When a step ends, in seconds. */
