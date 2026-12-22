@@ -15,9 +15,9 @@ flowchart LR
 | ------------------ | ------------------------------------------------------------------------ |
 | `src/server`       | Talks to the AI tool over MCP, and opens the browser                     |
 | `src/tour`         | Checks a tour, reads the code lines, hides secrets and fills in the page |
-| `src/scenes`       | The guide the AI reads, and the words that never change                  |
+| `src/scenes`       | Each kind of login: its guide for the AI and the words that never change |
 | `src/viewer`       | The page: card, player, colours and 3D scene                             |
-| `src/viewer/scene` | `stage` draws, `props` are the objects, `story` is the animation         |
+| `src/viewer/scene` | `stage` draws, `props` are the objects, `stories` are the animations     |
 
 ## Decisions
 
@@ -37,7 +37,7 @@ This proves the code is real. It doesn't prove the explanation is right, which s
 
 Learning that your own login has a hole is worth more than a perfect-looking tour, so problems get their own card on the step they belong to. They come from two places:
 
-- **Our own checks** (`findRisks` in `src/tour/prepare.ts`) catch a missing audience check, a refresh key saved as plain text and secrets in the shown code.
+- **Our own checks** (`findRisks` in each scene, and secrets in `src/tour/prepare.ts`) catch a missing audience check, passwords that are saved badly, no limit on password tries, a refresh key saved as plain text and secrets in the shown code.
 - **The AI** can add up to five more. The server checks that the line exists, but it can't check that the AI is right. The card says so.
 
 ### One card, one thing at a time
@@ -56,6 +56,14 @@ Every change in the scene belongs to one GSAP timeline, including what the drawn
 
 Everything is inside it: code, fonts and 3D. It opens without a server or internet. The page is about 750 KB, most of which is Three.js and the fonts.
 
+### One form for every kind of login
+
+Some AI tools load the form of `create_tour` in every chat, even when nobody asks for a tour. So there is one form for all tours, each step is described once, and a test keeps it short. What each kind of login needs is in the guide, which the AI only reads when it makes a tour. `src/tour/prepare.ts` checks that the form has the right steps and facts, and tells the AI what is missing.
+
 ## Adding a scene
 
-`create_tour` only knows Google sign-in for now. A second scene will need its own schema and guide in `src/scenes`, its own story in `src/viewer/scene`, and a way to choose between them. That last part is left out on purpose until there are two scenes to design it around.
+1. Add its name to `login` in `src/tour/schema.ts`, and any new steps and facts.
+2. Describe it in `src/scenes`: the steps, the fixed words, the problems to look for and its part of the guide.
+3. Animate it in `src/viewer/scene/stories`. `shared.ts` has the phone, server, database and keys, and the moves every login uses.
+4. Add its opening text and its "try a fake one" words to `src/viewer/words.ts`.
+5. Add a made-up app to `examples`.

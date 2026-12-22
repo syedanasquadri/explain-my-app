@@ -24,10 +24,10 @@ Tests check that the app works. They can't tell if an explanation is correct, if
 
 ## The first release
 
-The repository stays private until all of these are done:
+Early versions (0.x) go on npm so that people can try them. Version 1.0 waits until all of these are done:
 
-- [ ] The Google sign-in tour works when a real AI tool makes it
-- [ ] There is a tour for email and password login
+- [x] The Google sign-in tour works when a real AI tool makes it
+- [x] There is a tour for email and password login
 - [ ] The AI picks the right tour, or says when none fits
 - [ ] Three other people have tried it on their own apps, and it worked
 

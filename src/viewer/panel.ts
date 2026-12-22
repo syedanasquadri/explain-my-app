@@ -2,14 +2,15 @@ import type { ReadyStep, ReadyTour, Snippet, Warning } from "../tour/schema.js";
 import { find, make } from "./dom.js";
 import { tokenize } from "./highlight.js";
 import type { Theme } from "./theme.js";
+import { WORDS } from "./words.js";
 
 const LESSON =
   "https://syedanasquadri.github.io/Beyond-Vibe-Coding/docs/curriculum/system-design-and-architecture/project-structure-auth-and-adrs";
 
 export interface PanelActions {
   goTo(step: number): void;
-  tryFakeCard(): void;
-  tryRealCard(): void;
+  tryFake(): void;
+  tryReal(): void;
 }
 
 export type PanelView =
@@ -36,13 +37,13 @@ export function createPanel(tour: ReadyTour, theme: Theme, actions: PanelActions
       case "intro":
         return drawIntro(tour, theme, actions);
       case "step":
-        return drawStep(view.step, view.last, actions);
+        return drawStep(tour, view.step, view.last, actions);
       case "code":
         return drawCodeView(view.step);
       case "warning":
         return drawWarning(view.warning);
       case "fake":
-        return drawFakeCard(tour, actions);
+        return drawFake(tour, actions);
       case "fakeCode":
         return drawRejection(tour);
     }
@@ -60,7 +61,8 @@ export function createPanel(tour: ReadyTour, theme: Theme, actions: PanelActions
   };
 }
 
-function drawIntro({ app, steps }: ReadyTour, theme: Theme, { goTo }: PanelActions): Card {
+function drawIntro(tour: ReadyTour, theme: Theme, { goTo }: PanelActions): Card {
+  const { app, login, steps } = tour;
   const first = steps.findIndex(({ warnings }) => warnings.length) + 1;
   const warnings = steps.flatMap((step) => step.warnings);
   const [warning] = warnings;
@@ -72,11 +74,7 @@ function drawIntro({ app, steps }: ReadyTour, theme: Theme, { goTo }: PanelActio
   return {
     title: `What happens when you log in to ${app.name}?`,
     parts: [
-      make(
-        "p",
-        {},
-        `You press one button, and four things do a small job. Follow the ${theme.cardName} card to see how.`,
-      ),
+      make("p", {}, WORDS[login].intro(tour, theme.cardName)),
       warning &&
         make(
           "button",
@@ -88,19 +86,25 @@ function drawIntro({ app, steps }: ReadyTour, theme: Theme, { goTo }: PanelActio
   };
 }
 
-function drawStep(step: ReadyStep, last: boolean, actions: PanelActions): Card {
+function drawStep(
+  { login }: ReadyTour,
+  step: ReadyStep,
+  last: boolean,
+  actions: PanelActions,
+): Card {
+  const { fake, madeUp } = WORDS[login];
   return {
     title: step.title,
     parts: [
       make("p", {}, step.explanation),
       step.word &&
         make("p", { className: "word" }, make("b", {}, `${step.word.term}: `), step.word.meaning),
-      step.id === "check" && button("Try a fake card", actions.tryFakeCard),
+      step.id === "check" && button(fake.try, actions.tryFake),
       last &&
         make(
           "p",
           { className: "note" },
-          "The cards, keys and codes in the scene are drawings, not real ones. ",
+          `${madeUp} `,
           make(
             "a",
             { href: LESSON, target: "_blank", rel: "noopener" },
@@ -138,32 +142,24 @@ function drawWarning({ title, risk, fix, foundBy, code }: Warning): Card {
   };
 }
 
-const REJECTED = "The fake card is stopped";
-
-function drawFakeCard({ facts }: ReadyTour, actions: PanelActions): Card {
+function drawFake(tour: ReadyTour, actions: PanelActions): Card {
+  const { fake } = WORDS[tour.login];
   return {
-    title: REJECTED,
-    parts: [
-      make(
-        "p",
-        {},
-        `It has your name on it, but Google never signed it. The server refuses it and sends back error ${facts.rejection.status}.`,
-      ),
-      button("Try the real card", actions.tryRealCard),
-    ],
+    title: fake.title,
+    parts: [make("p", {}, fake.text(tour)), button(fake.undo, actions.tryReal)],
   };
 }
 
-/** The same code as the check, but with the line that refuses the card marked. */
-function drawRejection({ facts, steps }: ReadyTour): Card {
+/** The same code as the check, but with the line that refuses the fake one marked. */
+function drawRejection({ login, refusal, steps }: ReadyTour): Card {
   const code = (steps.find(({ id }) => id === "check")?.code ?? []).map((snippet) => ({
     ...snippet,
     lines: snippet.lines.map((item) => ({
       ...item,
-      highlighted: item.number === facts.rejection.line,
+      highlighted: snippet.file === refusal.file && item.number === refusal.line,
     })),
   }));
-  return { title: REJECTED, parts: code.flatMap(drawCode) };
+  return { title: WORDS[login].fake.title, parts: code.flatMap(drawCode) };
 }
 
 function button(label: string, onclick: () => void) {

@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { googleSignInGuide } from "../scenes/google-sign-in.js";
+import { tourGuide } from "../scenes/index.js";
 import { TourError } from "../tour/code.js";
 import { renderPage, savePage } from "../tour/page.js";
 import { prepareTour } from "../tour/prepare.js";
-import { googleSignInTour } from "../tour/schema.js";
+import { tourForm } from "../tour/schema.js";
 import { openInBrowser } from "./browser.js";
 
 interface Options {
@@ -20,7 +20,7 @@ export function createServer({ version, templatePath }: Options): McpServer {
     { name: "explain-my-app", version },
     {
       instructions:
-        "Shows people how their own app works, as an animated 3D tour with their real code. When someone asks to see or understand how login or Google sign-in works in their app, call get_tour_guide first, read their code, then call create_tour.",
+        "Shows people how their own app works, as an animated 3D tour with their real code. When someone asks to see or understand how login works in their app, with Google or with email and password, call get_tour_guide first, read their login code, then call create_tour.",
     },
   );
 
@@ -32,16 +32,16 @@ export function createServer({ version, templatePath }: Options): McpServer {
         "Explains which tours exist, when one fits, and how to write it. Call this before create_tour.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    () => text(googleSignInGuide),
+    () => text(tourGuide),
   );
 
   server.registerTool(
     "create_tour",
     {
-      title: "Create a Google sign-in tour",
+      title: "Create a login tour",
       description:
-        "Checks the code lines you found, builds an animated tour of the app's Google sign-in, and opens it in the browser. Call get_tour_guide first.",
-      inputSchema: googleSignInTour.shape,
+        "Checks the code lines you found, builds an animated tour of the app's login, and opens it in the browser. Call get_tour_guide first.",
+      inputSchema: tourForm.shape,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     async (tour) => {

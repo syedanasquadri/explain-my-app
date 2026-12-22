@@ -4,6 +4,11 @@
   "description": "An MCP server that shows you how your own app works, as an animated 3D tour",
   "keywords": [
     "mcp",
+    "mcp-server",
+    "claude-code",
+    "cursor",
+    "login",
+    "authentication",
     "learning",
     "visualization",
     "threejs"

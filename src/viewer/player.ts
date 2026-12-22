@@ -4,14 +4,14 @@ import { theme } from "./data.js";
 import { find, make } from "./dom.js";
 import { setIcon } from "./icons.js";
 import { createPanel, type PanelView } from "./panel.js";
-import type { Story } from "./scene/story.js";
+import type { Playback } from "./scene/story.js";
 
 const SECONDS_PER_WORD = 0.3;
-const CHECK_STEP = 4;
 
 /** Connects the buttons, the card and the animation. Step 0 is the opening view. */
-export function createPlayer(tour: ReadyTour, story: Story) {
+export function createPlayer(tour: ReadyTour, story: Playback) {
   const last = tour.steps.length;
+  const checkStep = tour.steps.findIndex(({ id }) => id === "check") + 1;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const back = find<HTMLButtonElement>("#back");
@@ -37,7 +37,7 @@ export function createPlayer(tour: ReadyTour, story: Story) {
   let autoplay: gsap.core.Tween | undefined;
   let movement: gsap.core.Tween | undefined;
 
-  const drawPanel = createPanel(tour, theme, { goTo: choose, tryFakeCard, tryRealCard });
+  const drawPanel = createPanel(tour, theme, { goTo: choose, tryFake, tryReal });
   const warnings = () => tour.steps[current - 1]?.warnings ?? [];
   const problemIsNext = () => warning < warnings().length;
 
@@ -129,7 +129,7 @@ export function createPlayer(tour: ReadyTour, story: Story) {
     }
   }
 
-  function tryFakeCard() {
+  function tryFake() {
     stopAutoplay();
     movement?.kill();
     showingFake = true;
@@ -138,9 +138,9 @@ export function createPlayer(tour: ReadyTour, story: Story) {
     story.playFake({ instantly: reducedMotion });
   }
 
-  function tryRealCard() {
-    current = CHECK_STEP - 1;
-    goTo(CHECK_STEP);
+  function tryReal() {
+    current = checkStep - 1;
+    goTo(checkStep);
   }
 
   function stopAutoplay() {

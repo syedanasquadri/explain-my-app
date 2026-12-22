@@ -1,4 +1,5 @@
 {
+  "login": "google",
   "folders": [
     {
       "name": "web",
@@ -15,7 +16,11 @@
     "homeTitle": "Your dinners",
     "device": "browser"
   },
-  "color": { "file": "style.css", "line": 2, "hex": "#1f8a5b" },
+  "color": {
+    "file": "style.css",
+    "line": 2,
+    "hex": "#1f8a5b"
+  },
   "warnings": [
     {
       "step": "keys",
@@ -39,8 +44,9 @@
     },
     "refreshKey": null
   },
-  "steps": {
-    "tap": {
+  "steps": [
+    {
+      "id": "tap",
       "explanation": "Potluck asks Google to draw its own sign-in button. When you click it, Google’s window opens, so Potluck never sees your password.",
       "code": [
         {
@@ -51,7 +57,8 @@
         }
       ]
     },
-    "card": {
+    {
+      "id": "card",
       "explanation": "Google checks it’s you, then gives the page a digital ID card. Potluck calls it the “credential”.",
       "code": [
         {
@@ -62,7 +69,8 @@
         }
       ]
     },
-    "send": {
+    {
+      "id": "send",
       "explanation": "The page sends your card to Potluck’s server, because the server has to check it before letting you in.",
       "code": [
         {
@@ -73,7 +81,8 @@
         }
       ]
     },
-    "check": {
+    {
+      "id": "check",
       "explanation": "The server checks that Google signed the card and that it’s still in date.",
       "withoutThis": "Anyone could write a card with your name on it and see your dinners.",
       "code": [
@@ -86,7 +95,8 @@
         }
       ]
     },
-    "lookup": {
+    {
+      "id": "lookup",
       "explanation": "The server saves you as a new guest. If you’ve been here before, it finds you by your Google ID and updates your name instead.",
       "code": [
         {
@@ -98,7 +108,8 @@
         }
       ]
     },
-    "keys": {
+    {
+      "id": "keys",
       "explanation": "The server makes one key that works for 7 days. After that, you sign in again.",
       "code": [
         {
@@ -110,7 +121,8 @@
         }
       ]
     },
-    "keep": {
+    {
+      "id": "keep",
       "explanation": "The key goes into a cookie that code on the page can’t read. Your browser sends it back each time, so Potluck knows it’s you. Then it opens your dinners.",
       "withoutThis": "You’d have to sign in again on every page.",
       "code": [
@@ -129,5 +141,5 @@
         }
       ]
     }
-  }
+  ]
 }

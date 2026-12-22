@@ -13,7 +13,7 @@ const codeReference = z
       .array(z.int().min(1))
       .min(1)
       .max(5)
-      .describe("The 1 to 3 line numbers that matter most."),
+      .describe("The 1 to 5 line numbers that matter most."),
   })
   .refine((ref) => ref.end >= ref.start, "end must not be before start")
   .refine((ref) => ref.end - ref.start < 30, "show 30 lines at most")
@@ -22,7 +22,11 @@ const codeReference = z
     "highlight must only name lines between start and end",
   );
 
+/** Every step of every tour. Each scene in src/scenes uses some of them, in its own order. */
+const STEP_IDS = ["tap", "card", "type", "send", "check", "lookup", "keys", "keep"] as const;
+
 const step = z.object({
+  id: z.enum(STEP_IDS),
   explanation: z
     .string()
     .min(20)
@@ -35,8 +39,6 @@ const step = z.object({
     .describe("One sentence on what would go wrong without this step."),
   code: z.array(codeReference).min(1).max(2),
 });
-
-const STEP_IDS = ["tap", "card", "send", "check", "lookup", "keys", "keep"] as const;
 
 const lineReference = {
   folder: codeReference.shape.folder,
@@ -64,8 +66,13 @@ const warning = z.object({
   fix: z.string().min(10).max(200).describe("How to fix it, in one or two sentences."),
 });
 
-/** What the AI sends: facts about one app's Google sign-in, and where the code for it is. */
-export const googleSignInTour = z.object({
+/**
+ * What the AI sends: facts about one app's login, and where the code for it is.
+ * Some AI tools load this form in every chat, so it is kept short. It has one shape for every
+ * kind of login, and src/scenes says what each kind needs.
+ */
+export const tourForm = z.object({
+  login: z.enum(["google", "email"]).describe("Which tour to make. The guide says which one fits."),
   folders: z
     .array(
       z.object({
@@ -96,9 +103,26 @@ export const googleSignInTour = z.object({
   facts: z.object({
     checksAudience: z
       .boolean()
-      .describe("Whether the server checks that the ID token was made for this app (audience)."),
+      .optional()
+      .describe("Google only. Whether the server checks that the ID token was made for this app."),
+    passwordCheck: z
+      .enum(["slow-hash", "fast-hash", "plain"])
+      .optional()
+      .describe("Email only. How passwords are saved: see the guide."),
+    limitsAttempts: z
+      .boolean()
+      .optional()
+      .describe("Email only. Whether the code limits how often someone can try a password."),
     rejection: z.object({
-      status: z.int().min(400).max(599).describe("HTTP status sent for a bad ID token."),
+      status: z
+        .int()
+        .min(200)
+        .max(599)
+        .describe("HTTP status really sent for a bad token or password, even if it is 200 or 302."),
+      file: z
+        .string()
+        .optional()
+        .describe('File of that line. Needed if the "check" step shows two files.'),
       line: z.int().min(1).describe('Line that rejects it. It must be shown in the "check" step.'),
     }),
     userFields: z
@@ -119,18 +143,11 @@ export const googleSignInTour = z.object({
       .nullable()
       .describe("Null if the app makes only one key."),
   }),
-  steps: z.object({
-    tap: step.describe("The app opens Google's sign-in."),
-    card: step.describe("The app receives the ID token from Google."),
-    send: step.describe("The app sends the ID token to its own server."),
-    check: step.describe("The server verifies the ID token and rejects bad ones."),
-    lookup: step.describe("The server finds or creates the user in the database."),
-    keys: step.describe("The server creates the session keys."),
-    keep: step.describe("The app stores the keys and moves on."),
-  }),
+  steps: z.array(step).describe("One for each step in the guide."),
 });
 
-export type GoogleSignInTour = z.infer<typeof googleSignInTour>;
+export type TourForm = z.infer<typeof tourForm>;
+export type LoginKind = TourForm["login"];
 export type CodeReference = z.infer<typeof codeReference>;
 export type LineReference = Pick<z.infer<typeof warning>, keyof typeof lineReference>;
 export type StepId = (typeof STEP_IDS)[number];
@@ -168,9 +185,12 @@ export interface ReadyStep {
 
 /** What the page needs to show a tour. It holds no folder paths from the person's computer. */
 export interface ReadyTour {
-  app: GoogleSignInTour["app"];
+  login: LoginKind;
+  app: TourForm["app"];
   /** The app's main colour as #rrggbb, or null to use a neutral one. */
   color: string | null;
-  facts: GoogleSignInTour["facts"];
+  facts: TourForm["facts"];
+  /** The line that refuses a fake card or a wrong password. */
+  refusal: { file: string; line: number };
   steps: ReadyStep[];
 }

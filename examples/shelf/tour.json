@@ -1,4 +1,5 @@
 {
+  "login": "google",
   "folders": [
     {
       "name": "shelf",
@@ -11,7 +12,11 @@
     "homeTitle": "Your books",
     "device": "phone"
   },
-  "color": { "file": "app/theme.ts", "line": 3, "hex": "#2456d6" },
+  "color": {
+    "file": "app/theme.ts",
+    "line": 3,
+    "hex": "#2456d6"
+  },
   "warnings": [],
   "facts": {
     "checksAudience": true,
@@ -28,8 +33,9 @@
       "stored": "scrambled"
     }
   },
-  "steps": {
-    "tap": {
+  "steps": [
+    {
+      "id": "tap",
       "explanation": "Shelf never asks you for a password. It opens Google’s own sign-in window and waits for an answer.",
       "withoutThis": "Shelf would have to store passwords itself, which is much harder to keep safe.",
       "code": [
@@ -41,7 +47,8 @@
         }
       ]
     },
-    "card": {
+    {
+      "id": "card",
       "explanation": "Google checks it’s really you, then hands the app a digital ID card. It says who you are and which app it’s for. Google signs it, so any change to the card can be spotted.",
       "code": [
         {
@@ -52,7 +59,8 @@
         }
       ]
     },
-    "send": {
+    {
+      "id": "send",
       "explanation": "Your phone can’t be trusted to say “this person is fine”, because anyone can tamper with an app on their own phone. So it sends the card to Shelf’s server to be checked.",
       "code": [
         {
@@ -63,7 +71,8 @@
         }
       ]
     },
-    "check": {
+    {
+      "id": "check",
       "explanation": "Did Google really sign it? Was it made for Shelf? Is it still in date? If any answer is no, the server stops here.",
       "withoutThis": "Anyone could make a card with your name on it and get into your account.",
       "code": [
@@ -75,7 +84,8 @@
         }
       ]
     },
-    "lookup": {
+    {
+      "id": "lookup",
       "explanation": "The server searches for a user with your Google ID. If it finds one, that’s you. If not, it creates a new user.",
       "code": [
         {
@@ -86,7 +96,8 @@
         }
       ]
     },
-    "keys": {
+    {
+      "id": "keys",
       "explanation": "The first key opens the app but stops working after 15 minutes. The second lasts 30 days and is used to get a new first key. The database keeps only a scrambled copy of the second one.",
       "code": [
         {
@@ -97,7 +108,8 @@
         }
       ]
     },
-    "keep": {
+    {
+      "id": "keep",
       "explanation": "Both keys go into the phone’s secure storage, so you stay signed in. If you’re new, Shelf shows you a welcome screen. Otherwise, you go straight to your books.",
       "withoutThis": "You’d have to sign in again every time you opened the app.",
       "code": [
@@ -109,5 +121,5 @@
         }
       ]
     }
-  }
+  ]
 }

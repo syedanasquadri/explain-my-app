@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { theme } from "../../data.js";
 
-type FloorPoint = [x: number, z: number];
+export type FloorPoint = [x: number, z: number];
 const WIDTH = 0.34;
 const PIECES = 80;
 

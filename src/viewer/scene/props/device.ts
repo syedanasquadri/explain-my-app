@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ReadyTour } from "../../../tour/schema.js";
+import type { LoginKind, ReadyTour } from "../../../tour/schema.js";
 import { theme } from "../../data.js";
 import {
   addMesh,
@@ -12,14 +12,16 @@ import {
   roundedBox,
   write,
 } from "../kit.js";
-import type { SceneState } from "../state.js";
+import { PASSWORD_LENGTH, type SceneState, TYPED_EMAIL } from "../state.js";
 
 type App = ReadyTour["app"];
+type Box = [x: number, y: number, width: number, height: number];
 const GREY = "#8a8480";
 
 /** The phone or laptop the person signs in on. */
-export function createDevice(app: App, state: SceneState) {
-  const device = app.device === "phone" ? createPhone(app, state) : createLaptop(app, state);
+export function createDevice({ app, login }: ReadyTour, state: SceneState) {
+  const create = app.device === "phone" ? createPhone : createLaptop;
+  const device = create(app, login, state);
 
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.3, 0.42, 48),
@@ -37,7 +39,7 @@ export function createDevice(app: App, state: SceneState) {
   return { ...device, ring };
 }
 
-function createPhone(app: App, state: SceneState) {
+function createPhone(app: App, login: LoginKind, state: SceneState) {
   const root = new THREE.Group();
   addMesh(root, roundedBox(3, 0.28, 1.9, 0.13), MATERIALS.white, [0, 0.14, 0]);
   addMesh(root, roundedBox(1.2, 2.4, 0.3, 0.12), MATERIALS.blush, [0, 1.3, -0.62]).rotation.x =
@@ -69,16 +71,20 @@ function createPhone(app: App, state: SceneState) {
     }
     write(brush, app.name, 48, 270, { size: 100, color: theme.brandText, maxWidth: width - 96 });
     write(brush, app.tagline, 50, 340, { size: 36, weight: 500, color: GREY, maxWidth: 480 });
-    write(brush, "Welcome", 48, 640, { size: 64 });
-    write(brush, "Sign in to continue", 50, 696, { ...smallText, size: 34 });
-    drawSignInButton(brush, [44, 790, width - 88, 124], state);
+    if (login === "email") {
+      drawFields(brush, [44, 490, width - 88, 108], 140, state);
+    } else {
+      write(brush, "Welcome", 48, 640, { size: 64 });
+      write(brush, "Sign in to continue", 50, 696, { ...smallText, size: 34 });
+    }
+    drawSignInButton(brush, [44, 790, width - 88, 124], login, state);
   });
   addPicture(body, 2.3, 4.68, screen, [0, 0, 0.136]);
 
   return { root, body, screen, button: new THREE.Vector3(0, -1.03, 0.16), top: 6, middle: 2.95 };
 }
 
-function createLaptop(app: App, state: SceneState) {
+function createLaptop(app: App, login: LoginKind, state: SceneState) {
   const root = new THREE.Group();
   addMesh(root, roundedBox(5, 0.24, 3.2, 0.11), MATERIALS.white, [0, 0.12, 0.5]);
   addMesh(root, roundedBox(4.4, 0.05, 1.5, 0.02), MATERIALS.ink, [0, 0.25, 0.2]);
@@ -106,19 +112,22 @@ function createLaptop(app: App, state: SceneState) {
       drawRows(brush, 570, 230, 560);
       return;
     }
-    write(brush, app.name, width / 2, 260, {
+    // The form needs room for two fields above the button.
+    const top = login === "email" ? 180 : 260;
+    write(brush, app.name, width / 2, top, {
       size: 110,
       color: theme.brandText,
       align: "center",
       maxWidth: 900,
     });
-    write(brush, app.tagline, width / 2, 340, {
+    write(brush, app.tagline, width / 2, login === "email" ? 232 : 340, {
       ...smallText,
       size: 42,
       align: "center",
       maxWidth: 900,
     });
-    drawSignInButton(brush, [width / 2 - 270, 480, 540, 130], state);
+    if (login === "email") drawFields(brush, [width / 2 - 270, 266, 540, 90], 104, state);
+    drawSignInButton(brush, [width / 2 - 270, 480, 540, 130], login, state);
   });
   addPicture(body, 4.78, 3.18, screen, [0, 0, 0.105]);
 
@@ -134,9 +143,41 @@ function createLaptop(app: App, state: SceneState) {
 
 const smallText = { weight: 400, font: FONTS.text, color: GREY };
 
+/** The email and password fields, with as much in them as has been typed. */
+function drawFields(
+  brush: CanvasRenderingContext2D,
+  [x, y, width, height]: Box,
+  gap: number,
+  { typed, screen }: SceneState,
+) {
+  const count = Math.floor(typed);
+  const letters = Math.min(count, TYPED_EMAIL.length);
+  const dots = Math.min(Math.max(0, count - TYPED_EMAIL.length), PASSWORD_LENGTH);
+  const middle = height / 2;
+
+  [letters, dots].forEach((filled, index) => {
+    const top = y + index * gap;
+    const active = screen === "login" && count > 0 && (index === 0) === (dots === 0);
+    fillBox(brush, [x, top, width, height], 22, active ? theme.brand : theme.tint(0.83, 0.02));
+    fillBox(brush, [x + 4, top + 4, width - 8, height - 8], 19, "#ffffff");
+    if (!filled) {
+      const label = index === 0 ? "Email" : "Password";
+      write(brush, label, x + 30, top + middle + 13, { ...smallText, size: 38 });
+    } else if (index === 0) {
+      const text = TYPED_EMAIL.slice(0, filled);
+      write(brush, text, x + 30, top + middle + 13, { size: 40, weight: 500, font: FONTS.text });
+    } else {
+      for (let dot = 0; dot < filled; dot++) {
+        fillCircle(brush, x + 42 + dot * 32, top + middle, 10, theme.ink);
+      }
+    }
+  });
+}
+
 function drawSignInButton(
   brush: CanvasRenderingContext2D,
-  box: [number, number, number, number],
+  box: Box,
+  login: LoginKind,
   state: SceneState,
 ) {
   const waiting = state.screen === "waiting";
@@ -144,7 +185,7 @@ function drawSignInButton(
   fillBox(brush, box, 30, state.pressed || waiting ? theme.brandPressed : theme.brand);
   write(
     brush,
-    waiting ? "Signing you in…" : "Continue with Google",
+    waiting ? "Signing you in…" : login === "email" ? "Log in" : "Continue with Google",
     x + width / 2,
     y + height / 2 + 15,
     { size: 44, color: theme.onBrand, align: "center" },

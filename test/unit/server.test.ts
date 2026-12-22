@@ -4,8 +4,10 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { scenes } from "../../src/scenes/index.js";
 import { createServer } from "../../src/server/create-server.js";
-import type { GoogleSignInTour } from "../../src/tour/schema.js";
+import { findStep } from "../../src/tour/prepare.js";
+import type { TourForm } from "../../src/tour/schema.js";
 import { loadExample } from "../example-tour.js";
 
 let folder: string;
@@ -29,7 +31,7 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-async function createTour(tour: GoogleSignInTour) {
+async function createTour(tour: TourForm) {
   const result = await client.callTool({ name: "create_tour", arguments: { ...tour } });
   const [content] = result.content as { text: string }[];
   return { failed: result.isError === true, message: content?.text ?? "" };
@@ -67,7 +69,7 @@ describe("the MCP server", () => {
 
   test("tells the AI what to fix when a line doesn't exist", async () => {
     const tour = await loadExample("shelf");
-    Object.assign(tour.steps.tap.code[0] ?? {}, { start: 500, end: 501, highlight: [500] });
+    Object.assign(findStep(tour, "tap").code[0] ?? {}, { start: 500, end: 501, highlight: [500] });
     const { failed, message } = await createTour(tour);
     expect(failed).toBe(true);
     expect(message).toContain("line 501 doesn't exist");
@@ -81,7 +83,7 @@ describe("the MCP server", () => {
 
   test("keeps text from ending the script early", async () => {
     const tour = await loadExample("shelf");
-    tour.steps.tap.explanation = "Closing a tag: </script><script>alert(1)</script>";
+    findStep(tour, "tap").explanation = "Closing a tag: </script><script>alert(1)</script>";
     await createTour(tour);
     expect((await savedPage()).match(/<\/script>/g)).toHaveLength(1);
   });
@@ -120,8 +122,8 @@ describe("the MCP server", () => {
     const tour = await loadExample("shelf");
     tour.folders.push({ name: "extra", path: project });
     const code = [{ folder: "extra", file: "keys.ts", start: 1, end: 1, highlight: [1] }];
-    tour.steps.keys.code = code;
-    tour.steps.keep.code = code;
+    findStep(tour, "keys").code = code;
+    findStep(tour, "keep").code = code;
     const { message } = await createTour(tour);
     expect(message.match(/A secret is written in the code/g)).toHaveLength(1);
     expect(message + (await savedPage())).not.toContain("correct-horse");
@@ -171,9 +173,82 @@ describe("the MCP server", () => {
   test("hides a key in an explanation", async () => {
     const tour = await loadExample("shelf");
     const key = `ghp_${"a1".repeat(18)}`;
-    tour.steps.tap.explanation = `The button sends the key ${key} to Google.`;
-    tour.steps.tap.withoutThis = `Nobody could use ${key}.`;
+    findStep(tour, "tap").explanation = `The button sends the key ${key} to Google.`;
+    findStep(tour, "tap").withoutThis = `Nobody could use ${key}.`;
     await createTour(tour);
     expect(await savedPage()).not.toContain(key);
+  });
+
+  test("makes an email tour, and keeps it apart from the Google one", async () => {
+    const google = await loadExample("shelf");
+    const { failed, message } = await createTour(await loadExample("tempo"));
+    expect(failed).toBe(false);
+    expect(message).toContain("Someone could keep guessing passwords");
+    expect(message).toContain("Strangers can find out who has an account");
+    expect(message).not.toContain("ID token");
+
+    await createTour({ ...google, app: { ...google.app, name: "Tempo" } });
+    expect(await readdir(path.join(folder, "tours"))).toHaveLength(2);
+  });
+
+  test.each([
+    ["plain", "Saved passwords can be turned back into real ones"],
+    ["fast-hash", "Stolen passwords would be quick to guess"],
+  ] as const)("warns about passwords saved as %s", async (passwordCheck, title) => {
+    const tour = await loadExample("tempo");
+    Object.assign(tour.facts, { passwordCheck, limitsAttempts: true });
+    const { message } = await createTour(tour);
+    expect(message).toContain(title);
+    expect(message).not.toContain("keep guessing");
+  });
+
+  test("says what is missing when the form doesn't fit the kind of login", async () => {
+    const wrongKind = await loadExample("shelf");
+    wrongKind.login = "email";
+    expect((await createTour(wrongKind)).message).toContain(
+      "needs each of these steps once: type, send, lookup, check, keys, keep",
+    );
+
+    const twice = await loadExample("tempo");
+    twice.steps.push(findStep(twice, "send"));
+    expect((await createTour(twice)).failed).toBe(true);
+
+    const noFact = await loadExample("tempo");
+    delete noFact.facts.limitsAttempts;
+    expect((await createTour(noFact)).message).toContain("needs facts.limitsAttempts");
+
+    const lostWarning = await loadExample("tempo");
+    Object.assign(lostWarning.warnings[0] ?? {}, { step: "card" });
+    expect((await createTour(lostWarning)).message).toContain('has no step "card"');
+  });
+
+  test("keeps the form short, because some AI tools load it in every chat", async () => {
+    const { tools } = await client.listTools();
+    // About 4 characters are 1 token, so this is about 1,750 tokens.
+    expect(JSON.stringify(tools).length).toBeLessThan(7000);
+  });
+
+  test("tells the AI about every step of every tour", async () => {
+    const { content } = await client.callTool({ name: "get_tour_guide", arguments: {} });
+    const [guide] = content as { text: string }[];
+    for (const { steps, needs } of Object.values(scenes)) {
+      for (const step of steps) expect(guide?.text).toContain(`- ${step}: `);
+      for (const fact of needs) expect(guide?.text).toContain(fact);
+    }
+  });
+
+  test("needs to know which file refuses the login when the step shows two", async () => {
+    const tour = await loadExample("tempo");
+    // The page's own file has a line 15 too, so a number alone could mean either.
+    findStep(tour, "check").code.push({ file: "login.js", start: 13, end: 16, highlight: [15] });
+    tour.facts.rejection.line = 15;
+    expect((await createTour(tour)).message).toContain("web/login.js");
+
+    tour.facts.rejection.file = "login.js";
+    expect((await createTour(tour)).failed).toBe(true);
+
+    Object.assign(tour.facts.rejection, { file: "server/login.js", line: 19 });
+    expect((await createTour(tour)).failed).toBe(false);
+    expect(await savedPage()).toContain('"refusal":{"file":"server/login.js","line":19}');
   });
 });
