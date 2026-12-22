@@ -34,8 +34,10 @@ You need Node.js 20 or newer.
 ### Claude Code
 
 ```bash
-claude mcp add explain-my-app -- npx -y explain-my-app
+claude mcp add --scope user explain-my-app -- npx -y explain-my-app
 ```
+
+This adds it to all your projects. If it doesn't connect on Windows, remove it with `claude mcp remove explain-my-app`, then use `cmd /c npx` in place of `npx`.
 
 ### Cursor
 
@@ -52,7 +54,9 @@ Put this in `~/.cursor/mcp.json`:
 }
 ```
 
-Then open your project and ask: _"Show me how login works in my app."_
+Then restart your AI tool, open your project and ask: _"Use explain-my-app to show me how login works in my app."_
+
+Something wrong or missing? [Open an issue](https://github.com/syedanasquadri/explain-my-app/issues), but leave out private code.
 
 ## Your code stays yours
 
