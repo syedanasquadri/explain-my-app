@@ -81,12 +81,25 @@ test("fills the step's bar while it plays, until the next step", async ({ page, 
 
   await page.getByRole("button", { name: "Play the whole tour" }).click();
   await expect(currentStep(page)).toHaveAccessibleName(/^Step 1:/);
-  await expect.poll(filled).toBeGreaterThan(20);
+  // It starts nearly empty, then grows.
+  expect(await filled()).toBeLessThan(50);
+  const early = await filled();
+  await expect.poll(filled).toBeGreaterThan(early + 10);
   await expect(currentStep(page)).toHaveAccessibleName(/^Step 2:/, { timeout: 15_000 });
   expect(await filled()).toBeLessThan(50);
 
   await page.getByRole("button", { name: "Pause the tour" }).click();
   expect(await filled()).toBeNaN();
+});
+
+test("pauses on the first step", async ({ page, openTour }) => {
+  await openTour(await loadExample("shelf"));
+  await page.getByRole("button", { name: "Play the whole tour" }).click();
+  await expect(currentStep(page)).toHaveAccessibleName(/^Step 1:/);
+  await page.getByRole("button", { name: "Pause the tour" }).click();
+  // Longer than the tour would stay on this step.
+  await page.waitForTimeout(16_000);
+  await expect(currentStep(page)).toHaveAccessibleName(/^Step 1:/);
 });
 
 test("shows HTML in a tour as plain text", async ({ page, openTour }) => {

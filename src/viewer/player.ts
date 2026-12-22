@@ -161,7 +161,7 @@ export function createPlayer(tour: ReadyTour, story: Story) {
     if (current === last && !problemIsNext()) return stopAutoplay();
     const animation = movement?.isActive() ? movement.duration() - movement.time() : 0;
     const words = find("#panel").textContent?.split(/\s+/).length ?? 0;
-    const reading = current === 0 ? 0 : 2 + words * SECONDS_PER_WORD;
+    const reading = 2 + words * SECONDS_PER_WORD;
     autoplay = gsap.to(
       {},
       {
@@ -190,6 +190,8 @@ export function createPlayer(tour: ReadyTour, story: Story) {
   play.onclick = () => {
     if (autoplay) return stopAutoplay();
     if (showingFake || (current === last && !problemIsNext())) goTo(0);
+    // The opening view has nothing to wait for.
+    if (current === 0) goForward();
     queueNextStep();
   };
   addEventListener("keydown", ({ key }) => {
