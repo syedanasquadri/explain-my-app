@@ -10,16 +10,23 @@
     <main id="stage" aria-label="Animated scene of the login">
       <canvas></canvas>
       <div id="labels" aria-hidden="true"></div>
-      <div id="progress" role="group" aria-label="Steps"></div>
     </main>
     <section id="panel" aria-label="Explanation">
+      <header>
+        <h1 id="title" tabindex="-1" aria-live="polite"></h1>
+        <div id="corner">
+          <button id="problem" class="symbol" type="button"></button>
+          <button id="code" class="symbol" type="button"></button>
+        </div>
+      </header>
       <div id="content" aria-live="polite"></div>
-      <div id="controls">
-        <button id="back" class="secondary" type="button">Back</button>
-        <button id="play" class="secondary" type="button">Play</button>
-        <button id="next" class="primary" type="button">Start</button>
-      </div>
     </section>
+    <nav id="controls" aria-label="Tour controls">
+      <button id="back" class="symbol" type="button"></button>
+      <button id="play" class="symbol" type="button"></button>
+      <div id="progress" role="group" aria-label="Steps"></div>
+      <button id="next" class="symbol" type="button"></button>
+    </nav>
     <script id="tour" type="application/json">__TOUR_DATA__</script>
     <script>__SCRIPT__</script>
   </body>

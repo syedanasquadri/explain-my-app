@@ -15,6 +15,18 @@
     "homeTitle": "Your dinners",
     "device": "browser"
   },
+  "color": { "file": "style.css", "line": 2, "hex": "#1f8a5b" },
+  "warnings": [
+    {
+      "step": "keys",
+      "title": "A stolen key can’t be switched off",
+      "risk": "Potluck keeps no list of the keys it hands out. If someone copies yours, they stay signed in as you for up to 7 days, even after you sign out.",
+      "fix": "Save each session in the database and check it on every request, so you can end it early.",
+      "folder": "server",
+      "file": "login.js",
+      "line": 23
+    }
+  ],
   "facts": {
     "checksAudience": false,
     "rejection": {
@@ -62,7 +74,7 @@
       ]
     },
     "check": {
-      "explanation": "The server checks that Google signed the card and that it’s still in date. It doesn’t check that the card was made for Potluck, which is a gap worth fixing.",
+      "explanation": "The server checks that Google signed the card and that it’s still in date.",
       "withoutThis": "Anyone could write a card with your name on it and see your dinners.",
       "code": [
         {

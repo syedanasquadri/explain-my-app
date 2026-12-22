@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import type { ReadyTour } from "../../../tour/schema.js";
+import { theme } from "../../data.js";
 import {
   addMesh,
   addPicture,
-  COLORS,
   FONTS,
   fillBox,
   fillCircle,
@@ -24,7 +24,7 @@ export function createDevice(app: App, state: SceneState) {
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.3, 0.42, 48),
     new THREE.MeshBasicMaterial({
-      color: COLORS.yellow,
+      color: theme.card,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -53,17 +53,21 @@ function createPhone(app: App, state: SceneState) {
     brush.beginPath();
     brush.roundRect(0, 0, width, height, 64);
     brush.clip();
-    fillBox(brush, [0, 0, width, height], 0, COLORS.paper);
-    fillBox(brush, [width / 2 - 70, 26, 140, 34], 17, COLORS.ink);
+    fillBox(brush, [0, 0, width, height], 0, theme.paper);
+    fillBox(brush, [width / 2 - 70, 26, 140, 34], 17, theme.ink);
 
     if (state.screen === "home") {
       write(brush, "You’re signed in", 48, 190, { size: 56 });
-      fillBox(brush, [44, 250, width - 88, 250], 34, COLORS.red);
-      write(brush, app.homeTitle, 84, 392, { size: 50, color: "#fff", maxWidth: width - 168 });
+      fillBox(brush, [44, 250, width - 88, 250], 34, theme.brand);
+      write(brush, app.homeTitle, 84, 392, {
+        size: 50,
+        color: theme.onBrand,
+        maxWidth: width - 168,
+      });
       drawRows(brush, 44, 540, width - 88);
       return;
     }
-    write(brush, app.name, 48, 270, { size: 100, color: COLORS.red, maxWidth: width - 96 });
+    write(brush, app.name, 48, 270, { size: 100, color: theme.brandText, maxWidth: width - 96 });
     write(brush, app.tagline, 50, 340, { size: 36, weight: 500, color: GREY, maxWidth: 480 });
     write(brush, "Welcome", 48, 640, { size: 64 });
     write(brush, "Sign in to continue", 50, 696, { ...smallText, size: 34 });
@@ -90,21 +94,21 @@ function createLaptop(app: App, state: SceneState) {
     brush.beginPath();
     brush.roundRect(0, 0, width, height, 22);
     brush.clip();
-    fillBox(brush, [0, 0, width, height], 0, COLORS.paper);
-    fillBox(brush, [0, 0, width, 70], 0, "#eadfd9");
-    for (const x of [40, 72, 104]) fillCircle(brush, x, 35, 10, "#c9b6ae");
+    fillBox(brush, [0, 0, width, height], 0, theme.paper);
+    fillBox(brush, [0, 0, width, 70], 0, theme.tint(0.91, 0.014));
+    for (const x of [40, 72, 104]) fillCircle(brush, x, 35, 10, theme.tint(0.79, 0.02));
     fillBox(brush, [150, 17, width - 190, 36], 18, "#fff");
 
     if (state.screen === "home") {
       write(brush, "You’re signed in", 70, 180, { size: 60 });
-      fillBox(brush, [70, 230, 460, 500], 30, COLORS.red);
-      write(brush, app.homeTitle, 110, 330, { size: 56, color: "#fff", maxWidth: 380 });
+      fillBox(brush, [70, 230, 460, 500], 30, theme.brand);
+      write(brush, app.homeTitle, 110, 330, { size: 56, color: theme.onBrand, maxWidth: 380 });
       drawRows(brush, 570, 230, 560);
       return;
     }
     write(brush, app.name, width / 2, 260, {
       size: 110,
-      color: COLORS.red,
+      color: theme.brandText,
       align: "center",
       maxWidth: 900,
     });
@@ -137,22 +141,24 @@ function drawSignInButton(
 ) {
   const waiting = state.screen === "waiting";
   const [x, y, width, height] = box;
-  fillBox(brush, box, 30, state.pressed || waiting ? COLORS.darkRed : COLORS.red);
+  fillBox(brush, box, 30, state.pressed || waiting ? theme.brandPressed : theme.brand);
   write(
     brush,
     waiting ? "Signing you in…" : "Continue with Google",
     x + width / 2,
     y + height / 2 + 15,
-    { size: 44, color: "#fff", align: "center" },
+    { size: 44, color: theme.onBrand, align: "center" },
   );
 }
 
 function drawRows(brush: CanvasRenderingContext2D, x: number, top: number, width: number) {
-  ["#e7b9bd", "#f0cf86", "#d9a3a9"].forEach((color, index) => {
-    const y = top + index * 172;
-    fillBox(brush, [x, y, width, 148], 30, "#f1e9e4");
-    fillCircle(brush, x + 78, y + 74, 42, color);
-    fillBox(brush, [x + 150, y + 48, 230, 20], 10, "#cdbfb8");
-    fillBox(brush, [x + 150, y + 82, 150, 18], 9, "#e0d5cf");
-  });
+  [theme.tint(0.83, 0.06), theme.tint(0.7, 0.09), theme.tint(0.77, 0.07)].forEach(
+    (color, index) => {
+      const y = top + index * 172;
+      fillBox(brush, [x, y, width, 148], 30, theme.tint(0.94, 0.012));
+      fillCircle(brush, x + 78, y + 74, 42, color);
+      fillBox(brush, [x + 150, y + 48, 230, 20], 10, theme.tint(0.81, 0.016));
+      fillBox(brush, [x + 150, y + 82, 150, 18], 9, theme.tint(0.88, 0.014));
+    },
+  );
 }

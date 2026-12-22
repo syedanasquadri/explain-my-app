@@ -33,6 +33,11 @@ describe("readSnippet", () => {
     });
   });
 
+  test("shows a short path, even if the AI sends a full one", async () => {
+    const { snippet } = await read(path.join(project, "src/app.ts"));
+    expect(snippet.file).toBe("src/app.ts");
+  });
+
   test("hides secrets and says which line they were on", async () => {
     const { snippet, secretLines } = await read("src/app.ts", 2, 4);
     expect(secretLines).toEqual([4]);

@@ -2,7 +2,7 @@
 
 **Ask your AI coding tool how your app works, and get an animated 3D tour of your own code.**
 
-![A phone, Google, a server and a database. A yellow ID card travels between them while the real code lines are shown beside the scene.](docs/tour.gif)
+![A phone, Google, a server and a database. A yellow ID card travels between them while a card below explains each step.](docs/tour.gif)
 
 AI can write an app faster than most people can understand it. Explain My App is an [MCP](https://modelcontextprotocol.io) server for people who built something with AI and now want to know how it works, whether for an interview, a bug, or their own curiosity.
 
@@ -11,7 +11,8 @@ AI can write an app faster than most people can understand it. Explain My App is
 1. You ask Claude Code or Cursor: _"Show me how login works in my app."_
 2. Your AI reads your code and writes a short explanation for each step.
 3. Explain My App checks every file and line it points at, then builds the tour.
-4. The tour opens in your browser, with your app's name and your real code.
+4. The tour opens in your browser, with your app's name, colours and real code.
+5. If your AI spots a security problem on the way, the tour shows the line, the risk and how to fix it. AI can be wrong, so check before you change anything.
 
 The AI fills in facts and never writes the animation, so a tour is quick to make and always looks finished.
 

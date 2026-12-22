@@ -36,6 +36,34 @@ const step = z.object({
   code: z.array(codeReference).min(1).max(2),
 });
 
+const STEP_IDS = ["tap", "card", "send", "check", "lookup", "keys", "keep"] as const;
+
+const lineReference = {
+  folder: codeReference.shape.folder,
+  file: codeReference.shape.file,
+  line: z.int().min(1).describe("The line number."),
+};
+
+const color = z.object({
+  ...lineReference,
+  hex: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i, 'must look like "#2456d6"')
+    .describe("The colour as #rrggbb. Convert it if the code uses another format."),
+});
+
+const warning = z.object({
+  ...lineReference,
+  step: z.enum(STEP_IDS).describe("The step this problem belongs to."),
+  title: z
+    .string()
+    .min(5)
+    .max(70)
+    .describe('What could happen, such as "Someone could get into another person\'s account".'),
+  risk: z.string().min(20).max(300).describe("What the code does wrong and what that allows."),
+  fix: z.string().min(10).max(200).describe("How to fix it, in one or two sentences."),
+});
+
 /** What the AI sends: facts about one app's Google sign-in, and where the code for it is. */
 export const googleSignInTour = z.object({
   folders: z
@@ -58,6 +86,13 @@ export const googleSignInTour = z.object({
       .describe('What people see after signing in, such as "Your books".'),
     device: z.enum(["phone", "browser"]).describe('"phone" for a mobile app, else "browser".'),
   }),
+  color: color
+    .nullable()
+    .describe("The app's main colour and the line it is on. Null if there isn't a clear one."),
+  warnings: z
+    .array(warning)
+    .max(5)
+    .describe("Real problems you found in this login code. Empty if there are none."),
   facts: z.object({
     checksAudience: z
       .boolean()
@@ -97,7 +132,8 @@ export const googleSignInTour = z.object({
 
 export type GoogleSignInTour = z.infer<typeof googleSignInTour>;
 export type CodeReference = z.infer<typeof codeReference>;
-export type StepId = keyof GoogleSignInTour["steps"];
+export type LineReference = Pick<z.infer<typeof warning>, keyof typeof lineReference>;
+export type StepId = (typeof STEP_IDS)[number];
 
 export interface CodeLine {
   number: number;
@@ -110,19 +146,31 @@ export interface Snippet {
   lines: CodeLine[];
 }
 
+export interface Warning {
+  step: StepId;
+  title: string;
+  risk: string;
+  fix: string;
+  /** "ai" if the AI noticed it, "tool" if one of our own checks did. */
+  foundBy: "ai" | "tool";
+  code?: Snippet;
+}
+
 export interface ReadyStep {
   id: StepId;
   title: string;
-  place: string;
   explanation: string;
   withoutThis?: string;
   word?: { term: string; meaning: string };
   code: Snippet[];
+  warnings: Warning[];
 }
 
 /** What the page needs to show a tour. It holds no folder paths from the person's computer. */
 export interface ReadyTour {
   app: GoogleSignInTour["app"];
+  /** The app's main colour as #rrggbb, or null to use a neutral one. */
+  color: string | null;
   facts: GoogleSignInTour["facts"];
   steps: ReadyStep[];
 }

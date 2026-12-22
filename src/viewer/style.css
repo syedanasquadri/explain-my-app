@@ -1,18 +1,36 @@
 @import "./fonts.css";
 
+/* theme.ts sets --hue, --tint, --background, --label and --card from the app's own colour. */
 :root {
   color-scheme: light dark;
-  --panel: light-dark(#fff, #1d0a0e);
-  --ink: light-dark(#26070d, #fff3f0);
-  --soft: light-dark(#7a4a51, #d3a7ab);
-  --line: light-dark(#f0dcdc, #42191f);
-  --code: light-dark(#fdf4f2, #2a1015);
+  --panel: light-dark(#fff, oklch(0.18 calc(0.03 * var(--tint)) var(--hue)));
+  --ink: light-dark(
+    oklch(0.18 calc(0.05 * var(--tint)) var(--hue)),
+    oklch(0.97 calc(0.012 * var(--tint)) var(--hue))
+  );
+  --soft: light-dark(
+    oklch(0.46 calc(0.06 * var(--tint)) var(--hue)),
+    oklch(0.78 calc(0.05 * var(--tint)) var(--hue))
+  );
+  --code: light-dark(
+    oklch(0.975 calc(0.01 * var(--tint)) var(--hue)),
+    oklch(0.23 calc(0.04 * var(--tint)) var(--hue))
+  );
+  --keyword: light-dark(
+    oklch(0.48 calc(0.17 * var(--tint)) var(--hue)),
+    oklch(0.8 calc(0.11 * var(--tint)) var(--hue))
+  );
+  --string: light-dark(
+    oklch(0.48 0.09 calc(var(--hue) + 145)),
+    oklch(0.83 0.08 calc(var(--hue) + 145))
+  );
   --highlight: light-dark(#ffe9a3, #5a4410);
-  --keyword: light-dark(#b42335, #ff9aa5);
-  --string: light-dark(#1f6b52, #8fdcbc);
-  --red: #b42335;
+  /* Warnings stay yellow, whatever the app looks like. */
   --yellow: #ffc736;
-  --gutter: clamp(18px, 2.4vw, 34px);
+  --warning: light-dark(#fff1c2, #3d2f0b);
+  --on-warning: light-dark(#3a2a00, #ffeeb8);
+  --dark: #17130f;
+  --gap: 16px;
   --title-font: "Gabarito", system-ui, sans-serif;
   --text-font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --code-font: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
@@ -28,25 +46,19 @@
   box-sizing: border-box;
   min-width: 0;
 }
-html,
 body {
-  height: 100%;
-}
-body {
-  display: grid;
-  grid-template: 100% / minmax(0, 1fr) minmax(380px, 460px);
   margin: 0;
   overflow: hidden;
-  background: var(--panel);
+  background: var(--background);
   color: var(--ink);
   font: 17px / 1.5 var(--text-font);
 }
 
-/* The 3D scene */
+/* The 3D scene fills the screen */
 #stage {
-  position: relative;
+  position: fixed;
+  inset: 0;
   overflow: hidden;
-  background: var(--red);
 }
 #stage canvas {
   display: block;
@@ -59,7 +71,7 @@ body {
   left: 0;
   padding: 8px 12px;
   border-radius: 99px;
-  background: #7d1323;
+  background: var(--label);
   color: #fff;
   font-size: 15px;
   font-weight: 650;
@@ -69,64 +81,52 @@ body {
 }
 .label.moving {
   z-index: 1;
-  background: var(--yellow);
-  color: #26070d;
-}
-#progress {
-  position: absolute;
-  inset: auto 24px 16px;
-  z-index: 2;
-  display: flex;
-  gap: 6px;
-}
-#progress button {
-  position: relative;
-  flex: 1;
-  min-height: 44px;
-  padding: 0;
-}
-#progress button::after {
-  content: "";
-  position: absolute;
-  inset: 19px 0 auto;
-  height: 6px;
-  border-radius: 6px;
-  background: #ffffff4d;
-}
-#progress button.reached::after {
-  background: var(--yellow);
-}
-#progress button:hover::after {
-  background: #fff;
+  background: var(--card);
+  color: var(--dark);
 }
 
-/* The explanation beside it */
+/* Everything to read is on one card, just below the action */
+#panel,
+#controls {
+  position: fixed;
+  left: 50%;
+  width: min(720px, 100% - 2 * var(--gap));
+  transform: translateX(-50%);
+}
 #panel {
+  bottom: 78px;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  max-height: 58svh;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px #0000004d;
 }
-#content {
-  flex: 1;
-  padding: clamp(20px, 3vw, 36px) var(--gutter);
-  overflow-y: auto;
+#panel header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 0 28px;
 }
 h1 {
-  margin: 0 0 12px;
-  font: 700 clamp(28px, 2.7vw, 38px) / 1.08 var(--title-font);
+  margin: 4px 0 8px;
+  font: 700 clamp(23px, 2.4vw, 29px) / 1.12 var(--title-font);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+#content {
+  padding: 0 28px 14px;
+  overflow-y: auto;
+}
 p {
-  max-width: 60ch;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
 }
 a {
   color: inherit;
   text-underline-offset: 3px;
 }
-.place {
-  margin-bottom: 6px;
+.word {
   color: var(--soft);
   font-size: 16px;
 }
@@ -134,25 +134,45 @@ a {
   color: var(--soft);
   font-size: 14px;
 }
-.word {
-  padding: 12px 0;
-  border-block: 1px solid var(--line);
+
+/* Problems */
+#panel[data-kind="warning"] {
+  background: var(--warning);
+  color: var(--on-warning);
 }
-.word b {
-  display: block;
+#panel[data-kind="warning"] :is(.note, .file) {
+  color: inherit;
+}
+.mark,
+#panel[data-kind="warning"] h1::before {
+  content: "!";
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--dark);
+  font: 700 17px / 1 var(--title-font);
+}
+#panel[data-kind="warning"] h1::before {
+  margin-right: 10px;
+  vertical-align: 3px;
 }
 
+/* Code */
 .file {
-  margin: 20px 0 6px;
+  margin: 2px 0 6px;
   color: var(--soft);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 pre {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   padding: 10px 0;
   border-radius: 10px;
   background: var(--code);
+  color: var(--ink);
   font: 13.5px / 1.65 var(--code-font);
 }
 .line {
@@ -180,41 +200,12 @@ pre {
   color: var(--string);
 }
 
-.steps {
-  margin: 24px 0 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
-.steps button {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  padding: 11px 8px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  text-align: left;
-}
-.steps button:hover {
-  background: var(--code);
-}
-.steps small {
-  color: var(--soft);
-  font: 15px var(--text-font);
-  text-align: right;
-}
-
 /* Buttons */
 button {
-  min-height: 48px;
-  padding: 0 20px;
   border: 0;
-  border-radius: 12px;
   background: transparent;
   color: inherit;
-  font: 600 17px var(--title-font);
+  font: 600 16px var(--title-font);
   cursor: pointer;
 }
 button:disabled {
@@ -222,70 +213,215 @@ button:disabled {
   cursor: default;
 }
 :is(button, a):focus-visible {
-  outline: 3px solid var(--yellow);
+  outline: 3px solid #fff;
   outline-offset: 2px;
 }
-.primary {
-  background: var(--red);
-  color: #fff;
+#panel :is(button, a):focus-visible {
+  outline-color: currentcolor;
 }
-.primary:hover {
-  background: #93182a;
+#title:focus {
+  outline: none;
 }
-.secondary {
-  box-shadow: inset 0 0 0 2px var(--line);
+.found,
+.try {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0 0 10px;
+  padding: 6px 18px;
+  border-radius: 12px;
+  text-align: left;
 }
-.secondary:hover:enabled {
-  box-shadow: inset 0 0 0 2px var(--soft);
+.found {
+  padding-left: 10px;
+  background: var(--warning);
+  color: var(--on-warning);
+}
+.found .mark {
+  flex: none;
 }
 .try {
-  width: 100%;
-  margin: 2px 0 16px;
-  background: var(--yellow);
-  color: #26070d;
-}
-#controls {
-  display: flex;
-  gap: 10px;
-  padding: 14px var(--gutter);
-  border-top: 1px solid var(--line);
-}
-#controls .primary {
-  flex: 1;
-}
-#play {
-  width: 92px;
-  padding: 0;
+  background: var(--card);
+  color: var(--dark);
 }
 
-@media (max-width: 860px) {
-  body {
-    display: block;
-    overflow: auto;
+/* Symbols. Their names appear when you point at them. */
+.symbol {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+.symbol::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 3;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--dark);
+  color: #fff;
+  font: 600 14px / 1 var(--text-font);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+:is(#back, #play)::after {
+  left: 0;
+}
+:is(#problem, #code, #next)::after {
+  right: 0;
+}
+.symbol:focus-visible:enabled::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .symbol:hover:enabled::after {
+    opacity: 1;
   }
-  #stage {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    height: 46svh;
-  }
+}
+#corner {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.symbol[hidden] {
+  display: none;
+}
+#corner .symbol {
+  width: 44px;
+  height: 44px;
+}
+#problem {
+  background: var(--yellow);
+  color: var(--dark);
+}
+#problem:hover {
+  background: color-mix(in oklab, var(--yellow), #000 10%);
+}
+#code {
+  background: var(--code);
+  color: var(--ink);
+}
+#code:hover {
+  background: color-mix(in oklab, var(--code), var(--ink) 12%);
+}
+
+/* One line under the card, like a video player */
+#controls {
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#controls .symbol {
+  background: var(--label);
+  color: #fff;
+}
+#controls .symbol:hover:enabled {
+  background: color-mix(in oklab, var(--label), #000 20%);
+}
+#controls #next {
+  background: #fff;
+  color: var(--dark);
+}
+#controls #next:hover {
+  background: #ffffffd9;
+}
+#progress {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  margin: 0 6px;
+}
+#progress button {
+  position: relative;
+  flex: 1;
+  height: 44px;
+  padding: 0;
+}
+#progress button::after {
+  content: "";
+  position: absolute;
+  inset: 19px 0 auto;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--label);
+}
+#progress button.reached::after {
+  background: var(--card);
+}
+#progress button:hover::after {
+  background: #fff;
+}
+/* While the tour plays, --filled grows until it moves on. */
+#progress button[aria-current="step"]::after {
+  background: linear-gradient(to right, #fff var(--filled, 100%), #ffffff59 0);
+}
+#progress button.warned::before {
+  content: "!";
+  position: absolute;
+  top: 12px;
+  left: calc(50% - 10px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--dark);
+  font: 700 14px / 1 var(--title-font);
+}
+
+@media (max-width: 560px) {
   #panel {
-    height: auto;
-    min-height: 54svh;
+    max-height: 62svh;
+  }
+  #panel header {
+    padding: 14px 12px 0 18px;
   }
   #content {
-    overflow: visible;
+    padding: 0 18px 8px;
   }
   #controls {
-    position: sticky;
-    bottom: 0;
-    background: var(--panel);
+    gap: 6px;
+  }
+  #progress {
+    gap: 4px;
+    margin: 0 2px;
   }
   .label {
     padding: 6px 10px;
     font-size: 13px;
   }
-  #progress {
-    inset: auto 12px 4px;
+}
+
+/* A phone on its side, or a very short window */
+@media (max-height: 520px) {
+  body {
+    font-size: 15px;
+  }
+  #panel {
+    bottom: 58px;
+    max-height: 46svh;
+  }
+  #panel header {
+    padding-top: 10px;
+  }
+  h1 {
+    margin-bottom: 4px;
+    font-size: 21px;
+  }
+  p {
+    margin-bottom: 8px;
+  }
+  #controls {
+    bottom: 8px;
   }
 }

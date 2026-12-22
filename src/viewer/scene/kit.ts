@@ -1,15 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-
-export const COLORS = {
-  red: "#b42335",
-  darkRed: "#7d1323",
-  white: "#f7ebe6",
-  blush: "#f6cfc8",
-  ink: "#26070d",
-  yellow: "#ffc736",
-  paper: "#faf8f5",
-} as const;
+import { theme } from "../data.js";
 
 export const FONTS = {
   title: "Gabarito",
@@ -21,11 +12,11 @@ export const material = (color: string, roughness = 0.62) =>
   new THREE.MeshStandardMaterial({ color, roughness });
 
 export const MATERIALS = {
-  white: material(COLORS.white),
-  blush: material(COLORS.blush),
-  ink: material(COLORS.ink, 0.4),
-  yellow: material(COLORS.yellow, 0.45),
-  red: material("#d23a4c"),
+  white: material(theme.white),
+  blush: material(theme.blush),
+  ink: material(theme.ink, 0.4),
+  card: material(theme.card, 0.45),
+  stripe: material(theme.stripe),
 };
 
 type Position = [x: number, y: number, z: number];
@@ -121,7 +112,7 @@ interface TextStyle {
 }
 
 export function write(brush: Brush, text: string, x: number, y: number, style: TextStyle) {
-  const { color = COLORS.ink, weight = 700, font = FONTS.title, align = "left" } = style;
+  const { color = theme.ink, weight = 700, font = FONTS.title, align = "left" } = style;
   let { size } = style;
   const setFont = () => {
     brush.font = `${weight} ${size}px "${font}", system-ui, sans-serif`;

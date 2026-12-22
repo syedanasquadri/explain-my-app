@@ -1,0 +1,7 @@
+:root {
+  --brand: #1f8a5b;
+}
+
+.sign-in {
+  background: var(--brand);
+}

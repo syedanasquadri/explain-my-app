@@ -1,6 +1,7 @@
-import type { ReadyStep, ReadyTour, Snippet } from "../tour/schema.js";
+import type { ReadyStep, ReadyTour, Snippet, Warning } from "../tour/schema.js";
 import { find, make } from "./dom.js";
 import { tokenize } from "./highlight.js";
+import type { Theme } from "./theme.js";
 
 const LESSON =
   "https://syedanasquadri.github.io/Beyond-Vibe-Coding/docs/curriculum/system-design-and-architecture/project-structure-auth-and-adrs";
@@ -11,106 +12,158 @@ export interface PanelActions {
   tryRealCard(): void;
 }
 
-export type PanelView = { kind: "intro" } | { kind: "step"; step: number } | { kind: "fake" };
+export type PanelView =
+  | { kind: "intro" }
+  | { kind: "step"; step: ReadyStep; last: boolean }
+  | { kind: "code"; step: ReadyStep }
+  | { kind: "warning"; warning: Warning }
+  | { kind: "fake" }
+  | { kind: "fakeCode" };
 
-/** Draws the words and code beside the scene. */
-export function createPanel(tour: ReadyTour, actions: PanelActions) {
+interface Card {
+  title: string;
+  parts: (HTMLElement | false | undefined)[];
+}
+
+/** Draws the card in the middle of the screen. It shows one thing at a time. */
+export function createPanel(tour: ReadyTour, theme: Theme, actions: PanelActions) {
+  const panel = find("#panel");
+  const title = find("#title");
   const content = find("#content");
-  const draw = {
-    intro: () => drawIntro(tour, actions),
-    fake: () => drawFakeCard(tour, actions),
-    step: (number: number) => drawStep(tour, number, actions),
+
+  const draw = (view: PanelView): Card => {
+    switch (view.kind) {
+      case "intro":
+        return drawIntro(tour, theme, actions);
+      case "step":
+        return drawStep(view.step, view.last, actions);
+      case "code":
+        return drawCodeView(view.step);
+      case "warning":
+        return drawWarning(view.warning);
+      case "fake":
+        return drawFakeCard(tour, actions);
+      case "fakeCode":
+        return drawRejection(tour);
+    }
   };
 
   return (view: PanelView) => {
-    content.replaceChildren(...(view.kind === "step" ? draw.step(view.step) : draw[view.kind]()));
+    const card = draw(view);
+    const hadFocus = content.contains(document.activeElement);
+    panel.dataset.kind = view.kind;
+    title.textContent = card.title;
+    content.replaceChildren(...card.parts.filter((part) => part instanceof HTMLElement));
     content.scrollTop = 0;
+    // The button that was pressed is gone, so keyboard users continue from the title.
+    if (hadFocus) title.focus();
   };
 }
 
-function drawIntro({ app, steps }: ReadyTour, { goTo }: PanelActions): HTMLElement[] {
-  const device = app.device === "phone" ? "phone" : "browser";
-  return [
-    make("h1", {}, `What happens when you log in to ${app.name}?`),
-    make(
-      "p",
-      {},
-      `You press one button. Behind it, your ${device}, Google, a server and a database all do a small job.`,
-    ),
-    make("p", {}, "Follow the yellow card to see how they do it."),
-    make(
-      "ol",
-      { className: "steps" },
-      ...steps.map((step, index) =>
-        make(
-          "li",
-          {},
-          make(
-            "button",
-            { type: "button", onclick: () => goTo(index + 1) },
-            make("span", {}, step.title),
-            make("small", {}, step.place),
-          ),
-        ),
-      ),
-    ),
-  ];
-}
+function drawIntro({ app, steps }: ReadyTour, theme: Theme, { goTo }: PanelActions): Card {
+  const first = steps.findIndex(({ warnings }) => warnings.length) + 1;
+  const warnings = steps.flatMap((step) => step.warnings);
+  const [warning] = warnings;
+  const found =
+    warnings.length > 1
+      ? `${warnings.length} problems found, starting at step ${first}`
+      : `${warning?.foundBy === "ai" ? "Your AI found" : "There is"} a problem at step ${first}`;
 
-function drawStep(tour: ReadyTour, number: number, actions: PanelActions): HTMLElement[] {
-  const step = tour.steps[number - 1] as ReadyStep;
-  const place = step.place.charAt(0).toLowerCase() + step.place.slice(1);
-  const parts: HTMLElement[] = [
-    make("p", { className: "place" }, `Step ${number} of ${tour.steps.length}, ${place}`),
-    make("h1", {}, step.title),
-    make("p", {}, step.explanation),
-  ];
-
-  if (step.id === "check") {
-    parts.push(button("Try a fake card", actions.tryFakeCard));
-  }
-  if (step.word) {
-    parts.push(make("p", { className: "word" }, make("b", {}, step.word.term), step.word.meaning));
-  }
-  parts.push(...step.code.flatMap(drawCode));
-  if (step.withoutThis) {
-    parts.push(make("p", {}, make("b", {}, "Without this step: "), step.withoutThis));
-  }
-  if (number === tour.steps.length) {
-    parts.push(
+  return {
+    title: `What happens when you log in to ${app.name}?`,
+    parts: [
       make(
         "p",
         {},
-        make("a", { href: LESSON, target: "_blank", rel: "noopener" }, "Read the lesson on login"),
+        `You press one button, and four things do a small job. Follow the ${theme.cardName} card to see how.`,
       ),
-      make(
-        "p",
-        { className: "note" },
-        "The cards, keys and codes in the scene are drawings, not real ones.",
-      ),
-    );
-  }
-  return parts;
+      warning &&
+        make(
+          "button",
+          { type: "button", className: "found", onclick: () => goTo(first) },
+          make("span", { className: "mark" }, "!"),
+          found,
+        ),
+    ],
+  };
 }
 
-function drawFakeCard({ facts, steps }: ReadyTour, actions: PanelActions): HTMLElement[] {
-  const { status, line } = facts.rejection;
+function drawStep(step: ReadyStep, last: boolean, actions: PanelActions): Card {
+  return {
+    title: step.title,
+    parts: [
+      make("p", {}, step.explanation),
+      step.word &&
+        make("p", { className: "word" }, make("b", {}, `${step.word.term}: `), step.word.meaning),
+      step.id === "check" && button("Try a fake card", actions.tryFakeCard),
+      last &&
+        make(
+          "p",
+          { className: "note" },
+          "The cards, keys and codes in the scene are drawings, not real ones. ",
+          make(
+            "a",
+            { href: LESSON, target: "_blank", rel: "noopener" },
+            "Read the lesson on login",
+          ),
+        ),
+    ],
+  };
+}
+
+function drawCodeView({ title, code, withoutThis }: ReadyStep): Card {
+  return {
+    title,
+    parts: [
+      ...code.flatMap(drawCode),
+      withoutThis ? make("p", {}, make("b", {}, "Without this step: "), withoutThis) : undefined,
+    ],
+  };
+}
+
+function drawWarning({ title, risk, fix, foundBy, code }: Warning): Card {
+  return {
+    title,
+    parts: [
+      make("p", {}, risk),
+      ...(code ? drawCode(code) : []),
+      make("p", {}, make("b", {}, "How to fix it: "), fix),
+      foundBy === "ai" &&
+        make(
+          "p",
+          { className: "note" },
+          "Found by your AI, so check it before you change anything.",
+        ),
+    ],
+  };
+}
+
+const REJECTED = "The fake card is stopped";
+
+function drawFakeCard({ facts }: ReadyTour, actions: PanelActions): Card {
+  return {
+    title: REJECTED,
+    parts: [
+      make(
+        "p",
+        {},
+        `It has your name on it, but Google never signed it. The server refuses it and sends back error ${facts.rejection.status}.`,
+      ),
+      button("Try the real card", actions.tryRealCard),
+    ],
+  };
+}
+
+/** The same code as the check, but with the line that refuses the card marked. */
+function drawRejection({ facts, steps }: ReadyTour): Card {
   const code = (steps.find(({ id }) => id === "check")?.code ?? []).map((snippet) => ({
     ...snippet,
-    lines: snippet.lines.map((item) => ({ ...item, highlighted: item.number === line })),
+    lines: snippet.lines.map((item) => ({
+      ...item,
+      highlighted: item.number === facts.rejection.line,
+    })),
   }));
-
-  return [
-    make("p", { className: "place" }, "On the server"),
-    make("h1", {}, "The fake card is stopped"),
-    make(
-      "p",
-      {},
-      `It has your name on it, but Google never signed it. The server refuses it and sends back error ${status}.`,
-    ),
-    ...code.flatMap(drawCode),
-    button("Try the real card", actions.tryRealCard),
-  ];
+  return { title: REJECTED, parts: code.flatMap(drawCode) };
 }
 
 function button(label: string, onclick: () => void) {
