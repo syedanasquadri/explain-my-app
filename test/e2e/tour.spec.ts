@@ -132,25 +132,48 @@ test("shows the code only when asked", async ({ page, openTour }) => {
   await expect(page.locator("pre")).toHaveCount(0);
 });
 
-test("stops at each problem before the next step", async ({ page, openTour }) => {
+test("opens a problem on request, and never blocks the next step", async ({ page, openTour }) => {
   await openTour(await loadExample("potluck"));
   const title = page.getByRole("heading");
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  const problem = page.getByRole("button", { name: "See the problem" });
   await page.getByRole("button", { name: "2 problems found, starting at step 4" }).click();
   await expect(title).toHaveText("The server checks the card");
 
-  await page.getByRole("button", { name: "See the problem" }).click();
+  await expect(next).toBeVisible();
+  await problem.click();
   await expect(title).toHaveText("A card made for another app would work here");
+  await expect(title).toBeFocused();
+  await expect(problem).toBeHidden();
   await expect(page.getByText("Found by your AI")).toHaveCount(0);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Close the problem" }).click();
   await expect(title).toHaveText("The server checks the card");
 
-  await page.getByRole("button", { name: "Step 6:" }).click();
+  // Skips the problem.
+  await next.click();
+  await expect(title).toHaveText("The database looks for you");
+  await expect(problem).toBeHidden();
+
   await page.keyboard.press("ArrowRight");
+  await problem.click();
   await expect(title).toHaveText("A stolen key can’t be switched off");
   await expect(page.locator("pre")).toContainText("jwt.sign");
   await expect(page.getByText("Found by your AI")).toBeVisible();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await next.click();
   await expect(title).toHaveText("Your browser keeps the key");
+});
+
+test("goes through several problems on one step", async ({ page, openTour }) => {
+  const tour = await loadExample("potluck");
+  for (const warning of tour.warnings) warning.step = "check";
+  await openTour(tour);
+  const title = page.getByRole("heading");
+  await page.getByRole("button", { name: "Step 4:" }).click();
+  await page.getByRole("button", { name: "See the problem" }).click();
+  await page.getByRole("button", { name: "See the next problem" }).click();
+  await expect(title).toHaveText("A stolen key can’t be switched off");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(title).toHaveText("A card made for another app would work here");
 });
 
 test("still shows the problem after trying a fake card", async ({ page, openTour }) => {

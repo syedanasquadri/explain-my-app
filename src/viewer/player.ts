@@ -18,6 +18,7 @@ export function createPlayer(tour: ReadyTour, story: Story) {
   const play = find<HTMLButtonElement>("#play");
   const next = find<HTMLButtonElement>("#next");
   const code = find<HTMLButtonElement>("#code");
+  const problem = find<HTMLButtonElement>("#problem");
   const progress = tour.steps.map((step, index) => {
     const label = `Step ${index + 1}: ${step.title}`;
     const button = make("button", { type: "button", title: step.title });
@@ -53,15 +54,17 @@ export function createPlayer(tour: ReadyTour, story: Story) {
   function draw() {
     drawPanel(currentView());
 
-    code.hidden = current === 0 || warning > 0;
+    problem.hidden = !problemIsNext();
+    setIcon(problem, "warning", warning > 0 ? "See the next problem" : "See the problem");
+    code.hidden = current === 0;
     if (showingCode) setIcon(code, "close", "Hide the code");
+    else if (warning > 0) setIcon(code, "close", "Close the problem");
     else setIcon(code, "code", "Show the code");
 
     back.disabled = current === 0;
     setIcon(back, "back", "Back");
     drawPlayButton();
     if (current === 0) setIcon(next, "next", "Start");
-    else if (problemIsNext()) setIcon(next, "warning", "See the problem");
     else if (current === last) setIcon(next, "again", "Watch again");
     else setIcon(next, "next", "Next");
 
@@ -100,16 +103,15 @@ export function createPlayer(tour: ReadyTour, story: Story) {
     goTo(step);
   }
 
-  /** Shows the step's next problem, or the next step if there are none left. */
   function goForward() {
-    if (problemIsNext()) {
-      if (showingFake) goTo(current);
-      showingCode = false;
-      warning += 1;
-      draw();
-    } else {
-      goTo(current === last ? 0 : current + 1);
-    }
+    goTo(current === last ? 0 : current + 1);
+  }
+
+  function showProblem() {
+    if (showingFake) goTo(current);
+    showingCode = false;
+    warning += 1;
+    draw();
   }
 
   function goBack() {
@@ -168,7 +170,9 @@ export function createPlayer(tour: ReadyTour, story: Story) {
         duration: animation + reading,
         onUpdate: () => showTimeLeft(autoplay?.progress() ?? 0),
         onComplete: () => {
-          goForward();
+          // Playing shows every problem on the way. The next button skips them.
+          if (problemIsNext()) showProblem();
+          else goForward();
           queueNextStep();
         },
       },
@@ -184,8 +188,15 @@ export function createPlayer(tour: ReadyTour, story: Story) {
   };
   code.onclick = () => {
     stopAutoplay();
-    showingCode = !showingCode;
+    if (warning > 0) warning = 0;
+    else showingCode = !showingCode;
     draw();
+  };
+  problem.onclick = () => {
+    stopAutoplay();
+    showProblem();
+    // The button may be gone now, so keyboard users continue from the title.
+    if (problem.hidden) find("#title").focus();
   };
   play.onclick = () => {
     if (autoplay) return stopAutoplay();
@@ -196,7 +207,7 @@ export function createPlayer(tour: ReadyTour, story: Story) {
   };
   addEventListener("keydown", ({ key }) => {
     if (key === "ArrowLeft") goBack();
-    if (key === "ArrowRight" && (current < last || problemIsNext())) {
+    if (key === "ArrowRight" && current < last) {
       stopAutoplay();
       goForward();
     }

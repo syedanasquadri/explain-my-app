@@ -274,7 +274,7 @@ button:disabled {
 :is(#back, #play)::after {
   left: 0;
 }
-:is(#code, #next)::after {
+:is(#problem, #code, #next)::after {
   right: 0;
 }
 .symbol:focus-visible:enabled::after {
@@ -285,13 +285,28 @@ button:disabled {
     opacity: 1;
   }
 }
+#corner {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
 .symbol[hidden] {
   display: none;
 }
-#code {
+#corner .symbol {
   width: 44px;
   height: 44px;
+}
+#problem {
+  background: var(--yellow);
+  color: var(--dark);
+}
+#problem:hover {
+  background: color-mix(in oklab, var(--yellow), #000 10%);
+}
+#code {
   background: var(--code);
+  color: var(--ink);
 }
 #code:hover {
   background: color-mix(in oklab, var(--code), var(--ink) 12%);
@@ -317,9 +332,6 @@ button:disabled {
 }
 #controls #next:hover {
   background: #ffffffd9;
-}
-#controls #next[data-icon="warning"] {
-  background: var(--yellow);
 }
 #progress {
   display: flex;
