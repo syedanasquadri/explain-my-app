@@ -344,8 +344,12 @@ button:disabled {
 #progress button.reached::after {
   background: var(--card);
 }
-#progress button:is([aria-current="step"], :hover)::after {
+#progress button:hover::after {
   background: #fff;
+}
+/* While the tour plays, --filled grows until it moves on. */
+#progress button[aria-current="step"]::after {
+  background: linear-gradient(to right, #fff var(--filled, 100%), #ffffff59 0);
 }
 #progress button.warned::before {
   content: "!";

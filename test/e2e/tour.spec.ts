@@ -72,6 +72,23 @@ test("works with the arrow keys", async ({ page, openTour }) => {
   await expect(currentStep(page)).toHaveAccessibleName(/^Step 1:/);
 });
 
+test("fills the step's bar while it plays, until the next step", async ({ page, openTour }) => {
+  const tour = await loadExample("shelf");
+  tour.steps.tap.explanation = "You press the button.";
+  await openTour(tour);
+  const filled = () =>
+    currentStep(page).evaluate((bar) => Number.parseFloat(bar.style.getPropertyValue("--filled")));
+
+  await page.getByRole("button", { name: "Play the whole tour" }).click();
+  await expect(currentStep(page)).toHaveAccessibleName(/^Step 1:/);
+  await expect.poll(filled).toBeGreaterThan(20);
+  await expect(currentStep(page)).toHaveAccessibleName(/^Step 2:/, { timeout: 15_000 });
+  expect(await filled()).toBeLessThan(50);
+
+  await page.getByRole("button", { name: "Pause the tour" }).click();
+  expect(await filled()).toBeNaN();
+});
+
 test("shows HTML in a tour as plain text", async ({ page, openTour }) => {
   const tour = await loadExample("shelf");
   tour.steps.tap.explanation = "<img src=x onerror=\"document.title='broken'\"> is shown as text";

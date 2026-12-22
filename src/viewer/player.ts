@@ -144,7 +144,17 @@ export function createPlayer(tour: ReadyTour, story: Story) {
   function stopAutoplay() {
     autoplay?.kill();
     autoplay = undefined;
+    showTimeLeft();
     drawPlayButton();
+  }
+
+  /** Fills the step's bar until the tour moves on. A step with problems fills in parts. */
+  function showTimeLeft(done?: number) {
+    const parts = warnings().length + 1;
+    progress.forEach((button, index) => {
+      if (done === undefined || index + 1 !== current) button.style.removeProperty("--filled");
+      else button.style.setProperty("--filled", `${((warning + done) / parts) * 100}%`);
+    });
   }
 
   function queueNextStep() {
@@ -152,10 +162,18 @@ export function createPlayer(tour: ReadyTour, story: Story) {
     const animation = movement?.isActive() ? movement.duration() - movement.time() : 0;
     const words = find("#panel").textContent?.split(/\s+/).length ?? 0;
     const reading = current === 0 ? 0 : 2 + words * SECONDS_PER_WORD;
-    autoplay = gsap.delayedCall(animation + reading, () => {
-      goForward();
-      queueNextStep();
-    });
+    autoplay = gsap.to(
+      {},
+      {
+        duration: animation + reading,
+        onUpdate: () => showTimeLeft(autoplay?.progress() ?? 0),
+        onComplete: () => {
+          goForward();
+          queueNextStep();
+        },
+      },
+    );
+    showTimeLeft(0);
     drawPlayButton();
   }
 
