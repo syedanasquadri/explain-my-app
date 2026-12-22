@@ -32,7 +32,9 @@ ${emailLogin.guide}
 - If the app and the server are in separate folders, pass both in "folders".
 - accessKey and refreshKey: how long they last. refreshKey is null if there is only one key.
   refreshKey.stored is "scrambled" only if the key is hashed before it is saved.
-- userFields: real column names from the users table. Leave out the password column.
+- userFields: the column names as the database has them. Leave out the password column.
+- tagline and homeTitle: take them from the README, the login page or the page after login.
+- The form has length limits, such as 32 characters for the tagline and 12 for how long a key lasts.
 - rejection: the status really sent for a refused login, and its line. That line must be in the "check"
   step's code.
 - color: the tour is drawn in the app's own colour. Look in the Tailwind config, CSS variables, theme
@@ -44,8 +46,10 @@ While you read, look for real security problems in this login. Add a warning for
 line that causes it.
 - Only report what you can see in the code. If another file could already handle it, read that file.
 - Leave out style, speed and "nice to have" ideas. No warnings is a good result.
-- Leave out a refresh key saved as plain text and secrets in the shown code. The tour already warns
-  about those.
+- Leave out a refresh key saved as plain text, and secrets on lines you show in a step. The tour
+  already warns about those.
+- Do report a secret anywhere else in the login, including a backup used when a setting is missing,
+  and a single key or session ID that the database saves unhashed.
 - Write the title and risk for a beginner. Never include a password or key.
 
 ## 5. Write each explanation
@@ -54,5 +58,5 @@ line that causes it.
 - Say what this app's code does, not what apps usually do. Name the app.
 - Keep problems out of the explanations. They have their own place in the tour.
 
-After create_tour, tell the person the tour is open and repeat the problems it returned in simple
-words.`;
+After create_tour, tell the person what it says about where the tour is, and repeat the problems it
+returned in simple words.`;

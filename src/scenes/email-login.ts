@@ -28,8 +28,7 @@ Facts:
   "limiter", "throttle", "lockout" and "attempts". A limit is often set once for the whole app.
 - accessKey: for a session cookie, how long the session lasts, with refreshKey null.
 Words: say "scrambled" for hashed, and "keys" for sessions and tokens, to match the scene.
-Look for: an answer that reveals which emails have an account, and a single key or session ID that
-the database saves unhashed.
+Look for: an answer that reveals which emails have an account.
 Leave out: how passwords are saved and a missing limit on attempts. The tour already warns about
 them.`,
 

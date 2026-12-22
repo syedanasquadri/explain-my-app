@@ -20,6 +20,13 @@ describe("maskSecrets", () => {
     expect(maskSecrets("{ apiKey: 'abc12345xyz' }").text).not.toContain("abc12345xyz");
   });
 
+  test("hides a backup secret, but not other backup values", () => {
+    const { text, found } = maskSecrets('const signing = process.env.JWT_KEY ?? "larder-dev";');
+    expect(found).toBe(true);
+    expect(text).not.toContain("larder-dev");
+    expect(maskSecrets('const url = process.env.API_URL ?? "localhost";').found).toBe(false);
+  });
+
   test("still hides a real password next to an ordinary word", () => {
     const { text, found } = maskSecrets('{ password: "required", dbPassword: "sunshine42" }');
     expect(found).toBe(true);

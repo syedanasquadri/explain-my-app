@@ -13,7 +13,7 @@ const codeReference = z
       .array(z.int().min(1))
       .min(1)
       .max(5)
-      .describe("The 1 to 3 line numbers that matter most."),
+      .describe("The 1 to 5 line numbers that matter most."),
   })
   .refine((ref) => ref.end >= ref.start, "end must not be before start")
   .refine((ref) => ref.end - ref.start < 30, "show 30 lines at most")
