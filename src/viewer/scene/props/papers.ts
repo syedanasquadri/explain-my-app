@@ -105,8 +105,9 @@ export function createSavedPassword(plain: boolean) {
     1.6,
     0.85,
     paint(640, 340, (brush) => {
-      write(brush, plain ? "Not scrambled" : "Scrambled copy", 40, 98, {
+      write(brush, plain ? "Not scrambled for good" : "Scrambled copy", 40, 98, {
         size: 46,
+        maxWidth: 560,
         weight: 500,
         color: theme.soft,
       });

@@ -192,7 +192,7 @@ describe("the MCP server", () => {
   });
 
   test.each([
-    ["plain", "Passwords can be read from the database"],
+    ["plain", "Saved passwords can be turned back into real ones"],
     ["fast-hash", "Stolen passwords would be quick to guess"],
   ] as const)("warns about passwords saved as %s", async (passwordCheck, title) => {
     const tour = await loadExample("tempo");
@@ -235,5 +235,20 @@ describe("the MCP server", () => {
       for (const step of steps) expect(guide?.text).toContain(`- ${step}: `);
       for (const fact of needs) expect(guide?.text).toContain(fact);
     }
+  });
+
+  test("needs to know which file refuses the login when the step shows two", async () => {
+    const tour = await loadExample("tempo");
+    // The page's own file has a line 15 too, so a number alone could mean either.
+    findStep(tour, "check").code.push({ file: "login.js", start: 13, end: 16, highlight: [15] });
+    tour.facts.rejection.line = 15;
+    expect((await createTour(tour)).message).toContain("web/login.js");
+
+    tour.facts.rejection.file = "login.js";
+    expect((await createTour(tour)).failed).toBe(true);
+
+    Object.assign(tour.facts.rejection, { file: "server/login.js", line: 19 });
+    expect((await createTour(tour)).failed).toBe(false);
+    expect(await savedPage()).toContain('"refusal":{"file":"server/login.js","line":19}');
   });
 });

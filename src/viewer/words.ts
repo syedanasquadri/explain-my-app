@@ -7,6 +7,12 @@ interface Words {
   madeUp: string;
 }
 
+/** Some apps answer with a page or a message instead of an error status. */
+const refuses = ({ rejection }: ReadyTour["facts"]) =>
+  rejection.status >= 400
+    ? `The server refuses it and sends back error ${rejection.status}.`
+    : "The server refuses it, and the app says the login didn’t work.";
+
 /** The words on the card that belong to one kind of login, rather than to a step. */
 export const WORDS: Record<LoginKind, Words> = {
   google: {
@@ -15,8 +21,7 @@ export const WORDS: Record<LoginKind, Words> = {
     fake: {
       try: "Try a fake card",
       title: "The fake card is stopped",
-      text: ({ facts }) =>
-        `It has your name on it, but Google never signed it. The server refuses it and sends back error ${facts.rejection.status}.`,
+      text: ({ facts }) => `It has your name on it, but Google never signed it. ${refuses(facts)}`,
       undo: "Try the real card",
     },
     madeUp: "The cards, keys and codes in the scene are drawings, not real ones.",
@@ -28,7 +33,7 @@ export const WORDS: Record<LoginKind, Words> = {
       try: "Try a wrong password",
       title: "The wrong password is stopped",
       text: ({ facts }) =>
-        `${facts.passwordCheck === "plain" ? "It isn’t the same as the saved one" : "Scrambled, it looks nothing like the saved copy"}. The server refuses it and sends back error ${facts.rejection.status}.`,
+        `${facts.passwordCheck === "plain" ? "It isn’t the same as the saved one" : "Scrambled, it looks nothing like the saved copy"}. ${refuses(facts)}`,
       undo: "Try the right password",
     },
     madeUp: "The email, passwords and keys in the scene are made up.",

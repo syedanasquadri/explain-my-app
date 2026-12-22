@@ -11,15 +11,16 @@ export const tourGuide = `# How to make a login tour
 ## 1. Find the login code
 Search before you read. Look for words such as "signIn", "login", "idToken", "password", "bcrypt",
 "jwt" and "session", then open only the files that match. Follow what they import until you have seen
-the whole login, including middleware on the login route. Don't read the rest of the project.
+the whole login, including middleware on the login route. Don't read files that have nothing to do
+with it.
 
 ## 2. Choose the tour
 There are two: "google" and "email". If the app has both logins and the person didn't say which one
 they mean, ask. You can make one tour for each.
 
 If neither fits, do not call create_tour. Tell the person there is no tour for their kind of login
-yet, and explain it in words instead. Neither fits when another service does the work, such as
-NextAuth or Auth.js, Firebase, Supabase, Clerk or Auth0. Never bend the facts to fit a tour.
+yet, and explain it in words instead. Neither fits when another service checks who the person is,
+such as Firebase, Supabase, Clerk, Auth0 or most Auth.js (NextAuth) logins. Never bend the facts to fit a tour.
 
 ${googleSignIn.guide}
 
@@ -32,7 +33,8 @@ ${emailLogin.guide}
 - accessKey and refreshKey: how long they last. refreshKey is null if there is only one key.
   refreshKey.stored is "scrambled" only if the key is hashed before it is saved.
 - userFields: real column names from the users table. Leave out the password column.
-- rejection: the status and line for a refused login.
+- rejection: the status really sent for a refused login, and its line. That line must be in the "check"
+  step's code.
 - color: the tour is drawn in the app's own colour. Look in the Tailwind config, CSS variables, theme
   file or the main button's styles. Send the brand or main button colour, not a grey, black or white
   one if there is a choice. Send null if the app has no clear colour.

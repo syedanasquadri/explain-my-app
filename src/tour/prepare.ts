@@ -59,14 +59,34 @@ export async function prepareTour(tour: TourForm): Promise<ReadyTour> {
   }
   for (const step of steps) step.warnings = warnings.filter((warning) => warning.step === step.id);
 
-  const { line } = tour.facts.rejection;
   const checkCode = steps.find(({ id }) => id === "check")?.code ?? [];
-  if (!checkCode.some(({ lines }) => lines.some(({ number }) => number === line))) {
-    throw new TourError(`facts.rejection.line is ${line}, but the "check" step doesn't show it.`);
-  }
-
+  const refusal = findRefusal(tour, checkCode);
   const color = await checkColor(tour);
-  return { login: tour.login, app: tour.app, color, facts: tour.facts, steps };
+  return { login: tour.login, app: tour.app, color, facts: tour.facts, refusal, steps };
+}
+
+/** Finds the line that refuses a login. A number alone isn't enough if the step shows two files. */
+function findRefusal({ facts }: TourForm, code: Snippet[]): ReadyTour["refusal"] {
+  const { file, line } = facts.rejection;
+  const shown = [...new Set(code.map((snippet) => snippet.file))];
+  const matches = file
+    ? shown.filter((name) => name === file || name.endsWith(`/${file}`))
+    : shown.slice(0, shown.length === 1 ? 1 : 0);
+  const [found] = matches;
+  if (!found || matches.length > 1) {
+    throw new TourError(
+      `Set facts.rejection.file to the file that refuses the login. The "check" step shows: ${shown.join(", ")}.`,
+    );
+  }
+  const visible = code.some(
+    (snippet) => snippet.file === found && snippet.lines.some(({ number }) => number === line),
+  );
+  if (!visible) {
+    throw new TourError(
+      `facts.rejection.line is ${line}, but the "check" step doesn't show it. Add the lines that refuse the login to that step's code. It can show 2 places.`,
+    );
+  }
+  return { file: found, line };
 }
 
 /** The form has one shape for every kind of login, so check what this kind needs. */

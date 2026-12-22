@@ -37,7 +37,7 @@ This proves the code is real. It doesn't prove the explanation is right, which s
 
 Learning that your own login has a hole is worth more than a perfect-looking tour, so problems get their own card on the step they belong to. They come from two places:
 
-- **Our own checks** (`findRisks` in `src/tour/prepare.ts`) catch a missing audience check, a refresh key saved as plain text and secrets in the shown code.
+- **Our own checks** (`findRisks` in each scene, and secrets in `src/tour/prepare.ts`) catch a missing audience check, passwords that are saved badly, no limit on password tries, a refresh key saved as plain text and secrets in the shown code.
 - **The AI** can add up to five more. The server checks that the line exists, but it can't check that the AI is right. The card says so.
 
 ### One card, one thing at a time

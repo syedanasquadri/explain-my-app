@@ -230,6 +230,19 @@ test("doesn't talk about scrambling if the app saves passwords as they are", asy
   await expect(page.getByText("It isn’t the same as the saved one")).toBeVisible();
 });
 
+test("doesn't invent an error number if the app answers with a page", async ({
+  page,
+  openTour,
+}) => {
+  const tour = await loadExample("tempo");
+  tour.facts.rejection.status = 200;
+  await openTour(tour);
+  await page.getByRole("button", { name: "Step 4:" }).click();
+  await page.getByRole("button", { name: "Try a wrong password" }).click();
+  await expect(page.getByText("the app says the login didn’t work")).toBeVisible();
+  await expect(page.getByText("error 200")).toHaveCount(0);
+});
+
 for (const [name, color, words] of [
   ["blue", "#2456d6", "yellow card"],
   ["yellow", "#facc15", "blue card"],

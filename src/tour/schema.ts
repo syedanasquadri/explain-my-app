@@ -114,7 +114,15 @@ export const tourForm = z.object({
       .optional()
       .describe("Email only. Whether the code limits how often someone can try a password."),
     rejection: z.object({
-      status: z.int().min(400).max(599).describe("HTTP status sent for a bad token or password."),
+      status: z
+        .int()
+        .min(200)
+        .max(599)
+        .describe("HTTP status really sent for a bad token or password, even if it is 200 or 302."),
+      file: z
+        .string()
+        .optional()
+        .describe('File of that line. Needed if the "check" step shows two files.'),
       line: z.int().min(1).describe('Line that rejects it. It must be shown in the "check" step.'),
     }),
     userFields: z
@@ -182,5 +190,7 @@ export interface ReadyTour {
   /** The app's main colour as #rrggbb, or null to use a neutral one. */
   color: string | null;
   facts: TourForm["facts"];
+  /** The line that refuses a fake card or a wrong password. */
+  refusal: { file: string; line: number };
   steps: ReadyStep[];
 }

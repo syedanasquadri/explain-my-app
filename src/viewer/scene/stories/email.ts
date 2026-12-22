@@ -33,7 +33,7 @@ export function emailStory(
     title: ({ rejected }, done) =>
       rejected ? "Login refused" : done ? "Password accepted" : "Checking the password",
     checks: [
-      { label: plain ? "Not scrambled" : "Scrambled the same way", skipped: plain },
+      { label: plain ? "Not scrambled for good" : "Scrambled the same way", skipped: plain },
       { label: "Compared with the saved one" },
       { label: "Do they match?", refusesFake: true },
     ],

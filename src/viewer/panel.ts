@@ -151,12 +151,12 @@ function drawFake(tour: ReadyTour, actions: PanelActions): Card {
 }
 
 /** The same code as the check, but with the line that refuses the fake one marked. */
-function drawRejection({ login, facts, steps }: ReadyTour): Card {
+function drawRejection({ login, refusal, steps }: ReadyTour): Card {
   const code = (steps.find(({ id }) => id === "check")?.code ?? []).map((snippet) => ({
     ...snippet,
     lines: snippet.lines.map((item) => ({
       ...item,
-      highlighted: item.number === facts.rejection.line,
+      highlighted: snippet.file === refusal.file && item.number === refusal.line,
     })),
   }));
   return { title: WORDS[login].fake.title, parts: code.flatMap(drawCode) };

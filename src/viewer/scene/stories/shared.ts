@@ -108,8 +108,10 @@ export const createViews = ({ app, login }: ReadyTour, deviceMiddle: number) =>
     // The laptop is wider than the phone, so it needs more room on the left.
     everything:
       login === "email"
-        ? // There is no Google at the back, so come closer.
-          { x: 0.35, y: 1.4, z: 0.2, distance: 29, height: 0.72, side: 0.14 }
+        ? // There is no Google at the back, so a phone can be closer.
+          app.device === "phone"
+          ? { x: 0.35, y: 1.4, z: 0.2, distance: 29, height: 0.72, side: 0.14 }
+          : { x: -0.3, y: 1.4, z: 0.2, distance: 32, height: 0.72, side: 0.14 }
         : app.device === "phone"
           ? { x: 0.35, y: 1.6, z: -0.6, distance: 29.5, height: 0.74, side: 0.14 }
           : { x: -0.3, y: 1.4, z: -0.4, distance: 32, height: 0.74, side: 0.14 },

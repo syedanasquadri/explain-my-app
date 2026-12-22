@@ -23,7 +23,9 @@ This is an early version with two tours. Both fit phone apps and websites, with 
 - **Google sign-in**, where the app sends Google's ID token to its own server.
 - **Email and password**, where the app's own server checks the password.
 
-Other kinds of login, such as NextAuth, Firebase or magic links, don't have a tour yet. The tool asks the AI to say so instead of forcing a wrong explanation.
+![The email tour. The server scrambles the typed password and compares it with the scrambled copy from the database.](docs/email-tour.png)
+
+Other kinds of login, such as Firebase, Clerk or magic links, don't have a tour yet. The tool asks the AI to say so instead of forcing a wrong explanation.
 
 ## Try it
 
